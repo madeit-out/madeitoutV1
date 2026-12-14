@@ -1,6 +1,5 @@
 import os
 
-from amadeus import Client
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
 from flask_bcrypt import Bcrypt
@@ -52,15 +51,6 @@ def create_app():
     app.config["SESSION_TYPE"] = "filesystem"  # This stores sessions on disk
     app.config["SESSION_PERMANENT"] = False
     app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")  # add to .env
-
-    try:
-        app.amadeus = Client(
-            client_id=os.getenv("AMADEUS_CLIENT_ID"),
-            client_secret=os.getenv("AMADEUS_CLIENT_SECRET"),
-        )
-    except Exception as e:
-        print(f"Failed to initialize Amadeus client: {e}")
-        app.amadeus = None
 
     # Explicit CORS allowlist — "*" combined with supports_credentials=True
     # let any site make authenticated requests against this API.
@@ -119,15 +109,15 @@ def create_app():
     from .routes import sockets  # noqa: F401  (registers the /chat handlers)
     from .routes.ai import ai_bp
     from .routes.auth import auth_bp
-    from .routes.booking import booking_bp
     from .routes.events import events_bp
+    from .routes.travel import travel_bp
     from .routes.trips import trips_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(trips_bp, url_prefix="/api/trips")
     app.register_blueprint(events_bp, url_prefix="/api/events")
     app.register_blueprint(ai_bp, url_prefix="/api/ai")
-    app.register_blueprint(booking_bp, url_prefix="/api/booking")
+    app.register_blueprint(travel_bp, url_prefix="/api/travel")
 
     # Debug event handlers (optional, for troubleshooting). Logged at
     # debug level instead of printed — socketio's own logger/engineio_logger

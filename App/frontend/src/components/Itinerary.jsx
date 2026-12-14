@@ -249,6 +249,9 @@ export default function Itinerary() {
           <Button variant="secondary" onClick={() => setModal({ type: "invite" })}>
             <UserPlus className="h-4 w-4" /> Invite
           </Button>
+          <Button variant="secondary" to={`/travel?trip=${tripId}`}>
+            <Plane className="h-4 w-4" /> Flights & hotels
+          </Button>
         </div>
 
         <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">

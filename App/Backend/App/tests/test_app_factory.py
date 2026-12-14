@@ -16,12 +16,12 @@ def test_blueprints_registered(app):
         auth_bp = Blueprint("auth", __name__)
         trips_bp = Blueprint("trips", __name__)
         events_bp = Blueprint("events", __name__)
-        booking_bp = Blueprint("booking", __name__)
+        travel_bp = Blueprint("travel", __name__)
     """
     assert "auth" in app.blueprints
     assert "trips" in app.blueprints
     assert "events" in app.blueprints
-    assert "booking" in app.blueprints
+    assert "travel" in app.blueprints
 
 
 def test_api_route_prefixes_exist(app):
@@ -31,7 +31,7 @@ def test_api_route_prefixes_exist(app):
     assert _any_route_with_prefix(app, "/api/auth")
     assert _any_route_with_prefix(app, "/api/trips")
     assert _any_route_with_prefix(app, "/api/events")
-    assert _any_route_with_prefix(app, "/api/booking")
+    assert _any_route_with_prefix(app, "/api/travel")
 
 
 def test_auth_register_does_not_500(client):
