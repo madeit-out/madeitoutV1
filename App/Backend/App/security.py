@@ -2,9 +2,13 @@
 
 Kept in one place so create_app() stays readable and the policy is easy to
 review. The Content Security Policy is written for what the frontend really
-loads: the bundled app from this origin, OpenStreetMap tiles and
-user-supplied image URLs (trip covers, profile pictures), and the Socket.IO
-connection back to this origin.
+loads: the bundled app from this origin, OpenStreetMap tiles and image URLs
+from users or providers (trip covers, profile pictures, hotel photos, airline
+logos, all under img-src https:), the Socket.IO connection back to this
+origin, and Sentry's ingest host for frontend error reports.
+
+Adding a new third-party script, browser-side API call, iframe or font host?
+Add it to content_security_policy() or the browser will block it.
 """
 
 import os
@@ -50,7 +54,9 @@ def content_security_policy(host):
         # Map tiles from tile.openstreetmap.org and user-supplied image URLs.
         "img-src": "'self' data: blob: https:",
         "font-src": "'self' data:",
-        "connect-src": f"'self' {sockets}".strip(),
+        # Sentry's browser SDK posts errors to its ingest host (only when
+        # VITE_SENTRY_DSN is set; see monitoring docs).
+        "connect-src": f"'self' {sockets} https://*.sentry.io".replace("  ", " "),
         "object-src": "'none'",
         "base-uri": "'self'",
         "form-action": "'self'",

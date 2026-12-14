@@ -58,6 +58,7 @@ def test_csp_allows_map_tiles_and_sockets_but_not_inline_scripts(client):
     assert directives["script-src"] == "'self'"  # no inline or eval
     assert "https:" in directives["img-src"]  # OpenStreetMap tiles, cover photos
     assert "wss://madeitout.example" in directives["connect-src"]  # Socket.IO
+    assert "https://*.sentry.io" in directives["connect-src"]  # frontend error reports
 
 
 def test_api_responses_are_not_cached(client):
