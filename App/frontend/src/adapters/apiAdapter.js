@@ -141,6 +141,12 @@ export const TripAPI = {
     return res.data;
   },
 
+  // Itinerary stops with coordinates for the map view
+  getTripMap: async (tripId) => {
+    const res = await api.get(`/trips/${tripId}/map`);
+    return res.data;
+  },
+
   // Get all trips for the current user (enhanced with member info)
   getUserTrips: async () => {
     const res = await api.get("/trips/my-trips");

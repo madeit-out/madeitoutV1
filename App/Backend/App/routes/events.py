@@ -106,7 +106,11 @@ def update_event(event_id):
     if not update_fields:
         return jsonify({"error": "No update fields provided"}), 400
 
-    db.events.update_one({"_id": event_obj_id}, {"$set": update_fields})
+    update = {"$set": update_fields}
+    if "location" in update_fields and update_fields["location"] != event_to_update.get("location"):
+        # The place changed, so its saved map pin is stale; the map looks it up again.
+        update["$unset"] = {"lat": "", "lng": ""}
+    db.events.update_one({"_id": event_obj_id}, update)
     updated_event = db.events.find_one({"_id": event_obj_id})
     return jsonify(Event.from_dict(updated_event).to_json())
 
