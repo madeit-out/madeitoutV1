@@ -63,64 +63,64 @@ export default function EditTripModal({ isOpen, onClose, onTripUpdated, trip }) 
   
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-50">
-      <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" aria-hidden="true" />
-      <div className="fixed inset-0 flex items-center justify-center p-4">
-        <Dialog.Panel className="w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white/95 backdrop-blur-sm p-8 text-left align-middle shadow-xl transition-all border border-white/20">
-          <Dialog.Title as="h3" className="text-2xl font-bold leading-6 text-[#1F474A] mb-6">
+      <div className="fixed inset-0 bg-slate-900/40" aria-hidden="true" />
+      <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
+        <Dialog.Panel className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-pop">
+          <Dialog.Title as="h3" className="text-lg font-semibold text-slate-900 mb-5">
             Edit Your Trip
           </Dialog.Title>
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-[#1F474A] mb-2">Trip Title</label>
-              <input name="title" value={formData.title || ''} onChange={handleChange} className="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[#E08544] focus:ring-2 focus:ring-[#E08544]/30" />
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Trip Title</label>
+              <input name="title" value={formData.title || ''} onChange={handleChange} className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" />
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label className="block text-sm font-semibold text-[#1F474A] mb-2">Destination</label>
-                    <input name="destination" value={formData.destination || ''} onChange={handleChange} className="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[#E08544] focus:ring-2 focus:ring-[#E08544]/30" />
+                    <label className="mb-1.5 block text-sm font-medium text-slate-700">Destination</label>
+                    <input name="destination" value={formData.destination || ''} onChange={handleChange} className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" />
                 </div>
                 
                 {/* --- Budget Input Field --- */}
                 <div>
-                    <label className="block text-sm font-semibold text-[#1F474A] mb-2">Budget ($)</label>
-                    <input name="budget" type="number" placeholder="1500" value={formData.budget || ''} onChange={handleChange} className="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[#E08544] focus:ring-2 focus:ring-[#E08544]/30" />
+                    <label className="mb-1.5 block text-sm font-medium text-slate-700">Budget ($)</label>
+                    <input name="budget" type="number" placeholder="1500" value={formData.budget || ''} onChange={handleChange} className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" />
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-semibold text-[#1F474A] mb-2">Arrival</label>
-                <input name="arrival" type="datetime-local" value={formData.arrival || ''} onChange={handleChange} className="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[#E08544] focus:ring-2 focus:ring-[#E08544]/30" />
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Arrival</label>
+                <input name="arrival" type="datetime-local" value={formData.arrival || ''} onChange={handleChange} className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-[#1F474A] mb-2">Departure</label>
-                <input name="departure" type="datetime-local" value={formData.departure || ''} onChange={handleChange} className="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[#E08544] focus:ring-2 focus:ring-[#E08544]/30" />
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Departure</label>
+                <input name="departure" type="datetime-local" value={formData.departure || ''} onChange={handleChange} className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-[#1F474A] mb-2">Description</label>
-              <textarea name="description" value={formData.description || ''} onChange={handleChange} rows="3" className="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[#E08544] focus:ring-2 focus:ring-[#E08544]/30"></textarea>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Description</label>
+              <textarea name="description" value={formData.description || ''} onChange={handleChange} rows="3" className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm"></textarea>
             </div>
             
             <div>
-              <label className="block text-sm font-semibold text-[#1F474A] mb-2">Cover Image URL</label>
-              <input name="cover_image_url" placeholder="https://example.com/image.jpg" value={formData.cover_image_url || ''} onChange={handleChange} className="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[#E08544] focus:ring-2 focus:ring-[#E08544]/30" />
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Cover Image URL</label>
+              <input name="cover_image_url" placeholder="https://example.com/image.jpg" value={formData.cover_image_url || ''} onChange={handleChange} className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" />
             </div>
 
             <div className="flex items-center space-x-3">
-              <input id="is_public" name="is_public" type="checkbox" checked={formData.is_public || false} onChange={handleChange} className="h-5 w-5 rounded border-gray-300 text-[#416B6B] focus:ring-[#E08544]" />
-              <label htmlFor="is_public" className="font-semibold text-[#1F474A]">Make Trip Public</label>
+              <input id="is_public" name="is_public" type="checkbox" checked={formData.is_public || false} onChange={handleChange} className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+              <label htmlFor="is_public" className="text-sm font-medium text-slate-700">Make Trip Public</label>
             </div>
 
-            {error && <p className="text-red-500 text-center">{error}</p>}
+            {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
             
-            <div className="pt-4 flex justify-between items-center">
-              <button type="button" onClick={() => { /* handleDelete logic here */ }} className="text-red-600 font-semibold px-6 py-3 rounded-xl hover:bg-red-100 transition-all duration-300 disabled:opacity-50">Delete Trip</button>
-              <div className="flex space-x-4">
-                <button type="button" onClick={onClose} className="bg-gray-200 text-[#416B6B] font-semibold px-6 py-3 rounded-xl hover:bg-gray-300 transition-all duration-300">Cancel</button>
-                <button type="submit" disabled={saving} className="bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold px-8 py-3 rounded-xl hover:shadow-xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30 disabled:opacity-70">{saving ? 'Saving...' : 'Save Changes'}</button>
+            <div className="flex items-center justify-between pt-2">
+              <button type="button" onClick={() => { /* handleDelete logic here */ }} className="inline-flex items-center gap-2 rounded-lg px-3 h-10 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">Delete Trip</button>
+              <div className="flex gap-2">
+                <button type="button" onClick={onClose} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-white px-4 h-10 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={saving} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 h-10 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed">{saving ? 'Saving...' : 'Save Changes'}</button>
               </div>
             </div>
           </form>

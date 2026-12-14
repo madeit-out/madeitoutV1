@@ -39,6 +39,7 @@ packaging==24.2
 pluggy==1.6.0
 Pygments==2.19.2
 PyJWT==2.10.1
+mongomock==4.3.0
 pymongo==4.7.2
 pytest==8.4.2
 pytest-flask==1.3.0

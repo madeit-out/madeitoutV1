@@ -43,27 +43,27 @@ export default function EditProfileModal({ isOpen, onClose, onProfileUpdated, cu
 
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-50">
-      <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" aria-hidden="true" />
-      <div className="fixed inset-0 flex items-center justify-center p-4">
-        <Dialog.Panel className="w-full max-w-xl transform overflow-hidden rounded-2xl bg-white/95 backdrop-blur-sm p-8 text-left align-middle shadow-xl transition-all border border-white/20">
-          <Dialog.Title as="h3" className="text-2xl font-bold leading-6 text-[#1F474A] mb-6">Edit Profile</Dialog.Title>
-          <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="fixed inset-0 bg-slate-900/40" aria-hidden="true" />
+      <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
+        <Dialog.Panel className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-pop">
+          <Dialog.Title as="h3" className="text-lg font-semibold text-slate-900 mb-5">Edit Profile</Dialog.Title>
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-[#1F474A] mb-2">Username</label>
-              <input name="username" value={formData.username} onChange={handleChange} className="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[#E08544] focus:ring-2 focus:ring-[#E08544]/30" />
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Username</label>
+              <input name="username" value={formData.username} onChange={handleChange} className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-[#1F474A] mb-2">Bio</label>
-              <textarea name="bio" value={formData.bio} onChange={handleChange} rows="4" className="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[#E08544] focus:ring-2 focus:ring-[#E08544]/30"></textarea>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Bio</label>
+              <textarea name="bio" value={formData.bio} onChange={handleChange} rows="4" className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm"></textarea>
             </div>
             <div>
-              <label className="block text-sm font-semibold text-[#1F474A] mb-2">Profile Picture URL</label>
-              <input name="profile_picture_url" value={formData.profile_picture_url} onChange={handleChange} className="w-full p-3 rounded-lg border-2 border-gray-200 focus:border-[#E08544] focus:ring-2 focus:ring-[#E08544]/30" />
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Profile Picture URL</label>
+              <input name="profile_picture_url" value={formData.profile_picture_url} onChange={handleChange} className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" />
             </div>
-            {error && <p className="text-red-500 text-center">{error}</p>}
-            <div className="pt-4 flex justify-end space-x-4">
-              <button type="button" onClick={onClose} className="bg-gray-200 text-[#416B6B] font-semibold px-6 py-3 rounded-xl hover:bg-gray-300 transition-all">Cancel</button>
-              <button type="submit" disabled={saving} className="bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold px-8 py-3 rounded-xl hover:shadow-xl transition-all disabled:opacity-70">{saving ? 'Saving...' : 'Save Changes'}</button>
+            {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={onClose} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-white px-4 h-10 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50">Cancel</button>
+              <button type="submit" disabled={saving} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 h-10 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed">{saving ? 'Saving...' : 'Save Changes'}</button>
             </div>
           </form>
         </Dialog.Panel>

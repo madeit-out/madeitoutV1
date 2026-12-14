@@ -1,473 +1,218 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { CalendarDays, MapPin, Pencil, Plus, RefreshCw, Wallet, Plane } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import EditTripModal from "./EditTripModal";
-import { ClipLoader } from "react-spinners"; // Import the spinner
+import Button from "./ui/Button";
+import { AvatarStack } from "./ui/Avatar";
+import { coverGradient, cityName } from "./ui/destination";
 
-export default function Dashboard() {
-  const { user, loadingUser, trips, loadingTrips, refreshTrips } = useUser();
-  const navigate = useNavigate();
-  
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [selectedTrip, setSelectedTrip] = useState(null);
+const DAY_MS = 1000 * 60 * 60 * 24;
 
-  const handleRefresh = async () => {
-    await refreshTrips();
-  };
+// Trip dates are stored as plain YYYY-MM-DD strings; read them as local dates
+// so a trip doesn't shift a day in timezones west of UTC.
+function parseDay(value) {
+  if (!value) return null;
+  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
 
-  const handleEditClick = (trip) => {
-    setSelectedTrip(trip);
-    setEditModalOpen(true);
-  };
+function formatRange(arrival, departure) {
+  const a = parseDay(arrival);
+  const d = parseDay(departure);
+  if (!a || !d) return "";
+  const opts = { month: "short", day: "numeric" };
+  const sameYear = a.getFullYear() === d.getFullYear();
+  return `${a.toLocaleDateString("en-US", opts)} – ${d.toLocaleDateString("en-US", {
+    ...opts,
+    year: sameYear && a.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+  })}`;
+}
 
-  const handleEditModalClose = () => {
-    setEditModalOpen(false);
-    setSelectedTrip(null);
-  };
-
-  const handleTripUpdated = async () => {
-    setEditModalOpen(false);
-    setSelectedTrip(null);
-    await refreshTrips(); 
-  };
-
-  useEffect(() => {
-    if (loadingUser || loadingTrips) {
-      return;
-    }
-    if (user) {
-      setIsLoaded(true);
-    }
-  }, [user, loadingUser, loadingTrips]);
-
-  
-  // 2. UPDATED LOADING CONDITION
-  // Loading spinner for initial user check or data fetching
-  if (loadingUser || loadingTrips) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F5F5DC] via-[#F5F5DC] to-[#E08544]/20">
-        <div className="flex flex-col items-center bg-white/95 backdrop-blur-md p-12 rounded-3xl shadow-2xl border border-white/30">
-          {/* Spinner component replaces the custom CSS animation */}
-          <ClipLoader
-            color={"#E08544"} // You can customize the color
-            loading={true}
-            size={50} // And the size
-            aria-label="Loading Spinner"
-          />
-          <p className="text-[#1F474A] text-xl font-semibold mt-6 tracking-wide">
-            Loading your adventures…
-          </p>
-        </div>
-      </div>
-    );
+function statusFor(trip, today) {
+  const a = parseDay(trip.arrival);
+  const d = parseDay(trip.departure);
+  if (a > today) {
+    const days = Math.round((a - today) / DAY_MS);
+    return { group: "upcoming", label: days === 1 ? "Tomorrow" : `In ${days} days`, tone: "bg-white/90 text-slate-800" };
   }
+  if (d < today) return { group: "past", label: "Completed", tone: "bg-slate-900/60 text-white" };
+  return { group: "active", label: "Happening now", tone: "bg-emerald-500 text-white" };
+}
 
+function TripCard({ trip, status, canEdit, onEdit }) {
+  const members = (trip.members_info || []).map((m) => m.username);
+  return (
+    <li className="group relative flex flex-col overflow-hidden rounded-xl bg-white shadow-card ring-1 ring-slate-200 transition hover:shadow-pop hover:ring-slate-300">
+      <div className={`relative h-36 ${trip.cover_image_url ? "bg-slate-200" : coverGradient(trip.destination || trip.title)}`}>
+        {trip.cover_image_url ? (
+          <img src={trip.cover_image_url} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <span className="absolute bottom-3 left-4 text-3xl font-bold tracking-tight text-white/90 drop-shadow-sm">
+            {cityName(trip.destination) || trip.title}
+          </span>
+        )}
+        <span className={`absolute right-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm ${status.tone}`}>
+          {status.label}
+        </span>
+      </div>
 
+      <div className="flex flex-1 flex-col p-4">
+        <h3 className="font-semibold text-slate-900">
+          <Link to={`/trips/${trip._id}/itinerary`} className="after:absolute after:inset-0 focus:outline-none">
+            {trip.title}
+          </Link>
+        </h3>
+        <dl className="mt-2 space-y-1 text-sm text-slate-600">
+          {trip.destination && (
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              <dt className="sr-only">Destination</dt>
+              <dd className="truncate">{trip.destination}</dd>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <CalendarDays className="h-4 w-4 text-slate-400" aria-hidden="true" />
+            <dt className="sr-only">Dates</dt>
+            <dd>{formatRange(trip.arrival, trip.departure)}</dd>
+          </div>
+          {trip.budget ? (
+            <div className="flex items-center gap-2">
+              <Wallet className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              <dt className="sr-only">Budget</dt>
+              <dd>${Number(trip.budget).toLocaleString()} budget</dd>
+            </div>
+          ) : null}
+        </dl>
 
-  // --- The rest of the file remains the same ---
-  // The component will now automatically re-render with the correct `trips` data
-  // from the context whenever it changes.
-
-  // Filter trips into categories
-  const now = new Date();
-  const upcoming = trips.filter((t) => new Date(t.arrival) > now);
-  const active = trips.filter(
-    (t) => new Date(t.arrival) <= now && new Date(t.departure) >= now
-  );
-  const past = trips.filter((t) => new Date(t.departure) < now);
-
-  const formatDateRange = (arrival, departure) => {
-    const arrivalDate = new Date(arrival);
-    const departureDate = new Date(departure);
-    const options = { month: "short", day: "numeric" };
-    return `${arrivalDate.toLocaleDateString(
-      "en-US",
-      options
-    )} – ${departureDate.toLocaleDateString("en-US", options)}`;
-  };
-
-  const getDaysUntil = (date) => {
-    const diffTime = new Date(date) - now;
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    if (diffDays === 0) return "Today";
-    if (diffDays === 1) return "Tomorrow";
-    if (diffDays > 1) return `In ${diffDays} days`;
-    return "";
-  };
-
-  // Renders a single trip card with animation properties
-  const renderTripCard = (trip, showCountdown = false, index = 0) => (
-    <li
-      key={trip._id}
-      className={`group bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-white/30 hover:shadow-2xl transition-all duration-500 overflow-hidden hover:scale-105 transform ${
-        isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
-      }`}
-      style={{ transitionDelay: `${index * 100}ms` }}
-      role="article"
-      aria-labelledby={`trip-title-${trip._id}`}
-    >
-      {trip.cover_image_url ? (
-        <div className="relative overflow-hidden">
-          <img
-            src={trip.cover_image_url}
-            alt={`${trip.title} cover`}
-            className="w-full h-40 object-cover group-hover:scale-110 transition-transform duration-500"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
-        </div>
-      ) : (
-        <div className="w-full h-40 bg-gradient-to-br from-[#416B6B] to-[#E08544] relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-[#416B6B]/80 to-[#E08544]/80"></div>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <svg
-              className="w-16 h-16 text-white/50"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+          <AvatarStack names={members} />
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(trip)}
+              className="relative z-10 inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              aria-label={`Edit ${trip.title}`}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-              />
-            </svg>
-          </div>
-        </div>
-      )}
-
-      <div className="p-6">
-        <div className="flex justify-between items-start mb-4">
-          <div className="flex-1 min-w-0">
-            <h3
-              id={`trip-title-${trip._id}`}
-              className="font-black text-[#1F474A] text-xl truncate mb-2 group-hover:text-[#416B6B] transition-colors duration-300"
-            >
-              {trip.title}
-            </h3>
-            {trip.destination && (
-              <div className="flex items-center text-[#1F474A]/70 mb-2">
-                <svg
-                  className="w-4 h-4 mr-2 text-[#E08544]"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-                <span className="text-sm font-medium truncate">
-                  {trip.destination}
-                </span>
-              </div>
-            )}
-            <div className="flex items-center text-[#1F474A]/60">
-              <svg
-                className="w-4 h-4 mr-2 text-[#416B6B]"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                />
-              </svg>
-              <span className="text-sm font-medium">
-                {formatDateRange(trip.arrival, trip.departure)}
-              </span>
-            </div>
-          </div>
-
-          <div className="ml-4 flex flex-col items-end space-y-3">
-            <div className="flex items-center space-x-2">
-              <span
-                title={trip.is_public ? "Public Trip" : "Private Trip"}
-                className="text-lg"
-              >
-                {trip.is_public ? "🌐" : "🔒"}
-              </span>
-            </div>
-            <div className="flex space-x-2">
-              {user && trip.created_by === user._id && (
-                <button
-                  onClick={() => handleEditClick(trip)}
-                  className="group relative overflow-hidden bg-gradient-to-r from-[#416B6B]/10 to-[#E08544]/10 text-[#416B6B] text-sm font-semibold px-3 py-2 rounded-lg border border-[#416B6B]/20 hover:bg-gradient-to-r hover:from-[#416B6B] hover:to-[#E08544] hover:text-white hover:border-transparent hover:shadow-lg transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#E08544]/30 flex items-center"
-                  title="Edit trip details"
-                  aria-label={`Edit ${trip.title} trip details`}
-                >
-                  <span className="relative z-10 flex items-center">
-                    <svg
-                      className="w-4 h-4 mr-1"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                      />
-                    </svg>
-                    Edit
-                  </span>
-                </button>
-              )}
-              <button
-                onClick={() => navigate(`/trips/${trip._id}/itinerary`)}
-                className="group relative overflow-hidden bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white text-sm font-semibold px-4 py-2 rounded-lg hover:shadow-lg transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#E08544]/30"
-                aria-label={`View details for ${trip.title} trip`}
-              >
-                <span className="relative z-10">View Details</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-between items-center pt-4 border-t border-[#1F474A]/10">
-          <div className="flex items-center space-x-4 text-xs text-[#1F474A]/60">
-            <div className="flex items-center">
-              <svg
-                className="w-4 h-4 mr-1 text-[#416B6B]"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"
-                />
-              </svg>
-              <span className="font-medium">
-                {trip.members_info?.length || 1} member
-                {(trip.members_info?.length || 1) !== 1 ? "s" : ""}
-              </span>
-            </div>
-            {trip.budget && (
-              <div className="flex items-center">
-                <svg
-                  className="w-4 h-4 mr-1 text-[#E08544]"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"
-                  />
-                </svg>
-                <span className="font-medium">
-                  ${trip.budget.toLocaleString()}
-                </span>
-              </div>
-            )}
-          </div>
-          {showCountdown && (
-            <div className="bg-[#E08544]/10 text-[#E08544] text-sm font-bold px-3 py-1 rounded-full">
-              {getDaysUntil(trip.arrival)}
-            </div>
+              <Pencil className="h-3.5 w-3.5" /> Edit
+            </button>
           )}
         </div>
       </div>
     </li>
   );
+}
 
-  // Renders a section title and a list of trip cards
-  const renderSection = (
-    title,
-    tripList,
-    showCountdown = false,
-    sectionIndex = 0
-  ) => {
-    if (tripList.length === 0) return null;
-    return (
-      <section
-        className={`mb-12 transition-all duration-1000 delay-${
-          sectionIndex * 200
-        } ${
-          isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
-        }`}
-        aria-labelledby={`section-title-${sectionIndex}`}
-      >
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-[#1F474A]">{title}</h2>
-          <span className="text-sm font-semibold text-[#1F474A]/70 bg-[#416B6B]/10 px-4 py-2 rounded-full border border-[#416B6B]/20">
-            {tripList.length} trip{tripList.length !== 1 ? "s" : ""}
-          </span>
-        </div>
-        <ul className="grid gap-8 md:grid-cols-2 lg:grid-cols-1" role="list">
-          {tripList.map((trip, index) =>
-            renderTripCard(trip, showCountdown, index)
-          )}
-        </ul>
-      </section>
-    );
-  };
+function TripSection({ title, trips, today, user, onEdit }) {
+  if (!trips.length) return null;
+  return (
+    <section className="mt-10">
+      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+        {title} <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-700">{trips.length}</span>
+      </h2>
+      <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {trips.map((trip) => (
+          <TripCard
+            key={trip._id}
+            trip={trip}
+            status={statusFor(trip, today)}
+            canEdit={user && trip.created_by === user._id}
+            onEdit={onEdit}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function SkeletonGrid() {
+  return (
+    <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading trips">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="h-72 animate-pulse rounded-xl bg-white ring-1 ring-slate-200">
+          <div className="h-36 rounded-t-xl bg-slate-200" />
+          <div className="space-y-3 p-4">
+            <div className="h-4 w-2/3 rounded bg-slate-200" />
+            <div className="h-3 w-1/2 rounded bg-slate-100" />
+            <div className="h-3 w-1/3 rounded bg-slate-100" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function Dashboard() {
+  const { user, loadingUser, trips, loadingTrips, refreshTrips } = useUser();
+  const [selectedTrip, setSelectedTrip] = useState(null);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const sortByStart = (a, b) => parseDay(a.arrival) - parseDay(b.arrival);
+  const grouped = { active: [], upcoming: [], past: [] };
+  trips.forEach((t) => grouped[statusFor(t, today).group].push(t));
+  grouped.active.sort(sortByStart);
+  grouped.upcoming.sort(sortByStart);
+  grouped.past.sort((a, b) => sortByStart(b, a));
+
+  const loading = loadingUser || loadingTrips;
+  const firstName = user?.username ? user.username.charAt(0).toUpperCase() + user.username.slice(1) : "";
 
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-[#F5F5DC] via-[#F5F5DC] to-[#E08544]/20 py-12 px-6 custom-scrollbar">
-        <div className="max-w-4xl mx-auto">
-          {/* Enhanced Header */}
-          <div
-            className={`bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-10 mb-12 transition-all duration-1000 ${
-              isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
-            }`}
-          >
-            <div className="flex justify-between items-center">
-              <div>
-                <h1 className="text-4xl font-black text-[#1F474A] mb-2 tracking-tight">
-                  Your Travel Dashboard
-                </h1>
-                <p className="text-[#1F474A]/70 text-lg font-medium">
-                  Manage your adventures and create new memories
-                </p>
-              </div>
-              <div className="flex space-x-4 items-center">
-                <button
-                  onClick={handleRefresh}
-                  disabled={loadingTrips} // Disable while refreshing
-                  className="flex items-center justify-center w-12 h-12 rounded-xl bg-[#416B6B]/10 text-[#416B6B] hover:bg-[#416B6B] hover:text-white transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#416B6B]/30 disabled:opacity-50"
-                  title="Refresh trips"
-                >
-                  {loadingTrips ? (
-                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-current border-t-transparent"></div>
-                  ) : (
-                    <svg
-                      className="w-6 h-6"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                      />
-                    </svg>
-                  )}
-                </button>
-                <button
-                  onClick={() => navigate("/create-trip")}
-                  className="bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold px-8 py-4 rounded-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30 flex items-center space-x-2"
-                >
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 4v16m8-8H4"
-                    />
-                  </svg>
-                  <span>Create New Trip</span>
-                </button>
-              </div>
-            </div>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              {firstName ? `Welcome back, ${firstName}` : "Your trips"}
+            </h1>
+            <p className="mt-1 text-slate-600">
+              {trips.length
+                ? `${grouped.active.length} happening now, ${grouped.upcoming.length} coming up.`
+                : "Plan something worth leaving the group chat for."}
+            </p>
           </div>
-
-          {trips.length > 0 ? (
-            <div className="space-y-8">
-              {renderSection("Active Trips", active, false, 0)}
-              {renderSection("Upcoming Adventures", upcoming, true, 1)}
-              {renderSection("Trip Memories", past, false, 2)}
-            </div>
-          ) : (
-            <div
-              className={`text-center transition-all duration-1000 delay-500 ${
-                isLoaded
-                  ? "opacity-100 translate-y-0"
-                  : "opacity-0 translate-y-8"
-              }`}
-            >
-              <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-20 max-w-2xl mx-auto">
-                <div className="w-24 h-24 bg-gradient-to-br from-[#416B6B] to-[#E08544] rounded-full mx-auto mb-8 flex items-center justify-center shadow-lg">
-                  <svg
-                    className="w-12 h-12 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.5}
-                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.5}
-                      d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                  </svg>
-                </div>
-                <h3 className="text-3xl font-black text-[#1F474A] mb-4">
-                  Ready for Your First Adventure?
-                </h3>
-                <p className="text-[#1F474A]/70 text-lg mb-10 leading-relaxed max-w-md mx-auto">
-                  Transform your travel dreams into reality. Start planning your
-                  perfect group adventure today.
-                </p>
-                <button
-                  onClick={() => navigate("/create-trip")}
-                  className="bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white text-xl font-bold px-12 py-5 rounded-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30 flex items-center space-x-3 mx-auto"
-                >
-                  <svg
-                    className="w-6 h-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 4v16m8-8H4"
-                    />
-                  </svg>
-                  <span>Plan Your First Trip</span>
-                </button>
-              </div>
-            </div>
-          )}
+          <div className="flex gap-2">
+            <Button variant="secondary" size="icon" onClick={refreshTrips} aria-label="Refresh trips" disabled={loading}>
+              <RefreshCw className={`h-4 w-4 ${loadingTrips ? "animate-spin" : ""}`} />
+            </Button>
+            <Button to="/create-trip">
+              <Plus className="h-4 w-4" /> New trip
+            </Button>
+          </div>
         </div>
-      </div>
+
+        {loading ? (
+          <SkeletonGrid />
+        ) : trips.length === 0 ? (
+          <div className="mt-10 flex flex-col items-center rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+              <Plane className="h-6 w-6" />
+            </span>
+            <h2 className="mt-4 text-lg font-semibold text-slate-900">No trips yet</h2>
+            <p className="mt-1 max-w-sm text-slate-600">
+              Create your first trip, then invite friends to plan it with you.
+            </p>
+            <Button to="/create-trip" className="mt-6">
+              <Plus className="h-4 w-4" /> Plan your first trip
+            </Button>
+          </div>
+        ) : (
+          <>
+            <TripSection title="Current and upcoming" trips={[...grouped.active, ...grouped.upcoming]} today={today} user={user} onEdit={setSelectedTrip} />
+            <TripSection title="Past trips" trips={grouped.past} today={today} user={user} onEdit={setSelectedTrip} />
+          </>
+        )}
+      </main>
 
       <EditTripModal
-        isOpen={editModalOpen}
-        onClose={handleEditModalClose}
-        onTripUpdated={handleTripUpdated}
+        isOpen={!!selectedTrip}
+        onClose={() => setSelectedTrip(null)}
+        onTripUpdated={async () => {
+          setSelectedTrip(null);
+          await refreshTrips();
+        }}
         trip={selectedTrip}
       />
     </>

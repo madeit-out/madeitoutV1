@@ -1,20 +1,20 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import { AuthAPI, TripAPI } from "../adapters/apiAdapter";
-import { Dialog } from "@headlessui/react";
-import EditProfileModal from "./EditProfileModal"; // Import the modal
-import { ArrowLeft, Edit, LogOut, Mail, MapPin, Calendar, Users, CheckCircle } from "lucide-react";
+import EditProfileModal from "./EditProfileModal";
+import { Pencil, LogOut, Mail, MapPin, Calendar, Users, Inbox } from "lucide-react";
+import { useUser } from "../context/UserContext";
+import Button from "./ui/Button";
+import Avatar from "./ui/Avatar";
 
 const Profile = () => {
   const [user, setUser] = useState(null);
   const [pendingInvites, setPendingInvites] = useState([]);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [error, setError] = useState("");
-  const [selectedInvite, setSelectedInvite] = useState(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false); // State for the edit modal
-  const [isLoaded, setIsLoaded] = useState(false);
-
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const navigate = useNavigate();
+  const { signOut, refreshTrips, trips } = useUser();
 
   const fetchProfileData = async () => {
     try {
@@ -40,11 +40,7 @@ const Profile = () => {
     fetchProfileData();
   }, [navigate]);
 
-  useEffect(() => {
-    if (!loadingProfile) {
-      setIsLoaded(true);
-    }
-  }, [loadingProfile]);
+
 
   const onProfileUpdated = () => {
     setIsEditModalOpen(false); // Close the modal
@@ -52,7 +48,7 @@ const Profile = () => {
   };
 
   const handleLogout = () => {
-    AuthAPI.logout();
+    signOut();
     navigate("/signin");
   };
 
@@ -60,10 +56,10 @@ const Profile = () => {
     try {
       await TripAPI.acceptInvite(tripIdToAccept);
       setPendingInvites((prev) => prev.filter((invite) => invite._id !== tripIdToAccept));
-      setSelectedInvite(null);
+      refreshTrips?.();
     } catch (err) {
       console.error("Error accepting invite", err);
-      alert(err?.response?.data?.message || "Failed to accept invite. Please try again.");
+      setError(err?.message || "Failed to accept invite. Please try again.");
     }
   };
 
@@ -74,259 +70,103 @@ const Profile = () => {
     return `${startDate} - ${endDate}`;
   };
 
-  const Avatar = ({ user }) => (
-    <div className="relative">
-      <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-r from-[#416B6B] to-[#E08544] p-1 shadow-xl">
-        <div className="w-full h-full rounded-full bg-white/95 flex items-center justify-center text-3xl sm:text-4xl font-bold text-black">
-          {user.profile_picture_url ? (
-            <img src={user.profile_picture_url} alt={user.username} className="w-full h-full rounded-full object-cover"/>
-          ) : (
-            user.username.charAt(0).toUpperCase()
-          )}
-        </div>
-      </div>
-      <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-gradient-to-r from-[#416B6B] to-[#E08544] rounded-full flex items-center justify-center shadow-lg">
-        <CheckCircle className="w-4 h-4 text-white" />
-      </div>
-    </div>
-  );
-
-  const LoadingSpinner = () => (
-    <div className="flex items-center justify-center">
-      <div className="animate-spin rounded-full border-4 border-[#416B6B]/20 border-t-[#E08544] w-8 h-8"></div>
-    </div>
-  );
-
-  if (loadingProfile) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-[#F5F5DC] via-[#F5F5DC] to-[#E08544]/20 py-12 px-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-12">
-            <LoadingSpinner />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-[#F5F5DC] via-[#F5F5DC] to-[#E08544]/20 py-12 px-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-12 text-center">
-            <p className="text-red-600 font-semibold text-lg">{error}</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className={`min-h-screen bg-gradient-to-br from-[#F5F5DC] via-[#F5F5DC] to-[#E08544]/20 py-12 px-6 custom-scrollbar transition-all duration-1000 ${
-      isLoaded ? 'opacity-100' : 'opacity-0'
-    }`}>
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className={`flex flex-col sm:flex-row sm:justify-between sm:items-start mb-12 gap-6 transition-all duration-1000 delay-300 ${
-          isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-        }`}>
-          <div>
-            <div className="flex items-center mb-4">
-              <div className="w-2 h-12 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full mr-6"></div>
-              <h1 className="text-5xl font-black text-black tracking-tight">Your Profile</h1>
-            </div>
-            <p className="text-xl text-black font-semibold">Manage your account and travel preferences</p>
-          </div>
-        </div>
+    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+      <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Profile</h1>
 
-        {user && (
-          /*  Profile Card */
-          <div className={`bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-10 mb-12 transition-all duration-1000 delay-500 hover:shadow-3xl ${
-            isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-          }`}>
-            <div className="flex flex-col items-center text-center">
-              <Avatar user={user} />
-              <div className="mt-8">
-                <h2 className="text-3xl font-black text-black mb-3">{user.username}</h2>
-                <div className="flex items-center justify-center text-lg text-black/70 font-semibold mb-6">
-                  <Mail className="w-5 h-5 mr-2 text-[#E08544]" />
-                  {user.email}
-                </div>
-                {user.bio && (
-                  <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 max-w-md mx-auto mb-8 border border-white/40">
-                    <p className="text-black font-semibold italic text-lg">"{user.bio}"</p>
-                  </div>
-                )}
+      {error && (
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {loadingProfile ? (
+        <div className="mt-6 h-40 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200" />
+      ) : (
+        user && (
+          <section className="mt-6 rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+              {user.profile_picture_url ? (
+                <img src={user.profile_picture_url} alt="" className="h-16 w-16 rounded-full object-cover" />
+              ) : (
+                <Avatar name={user.username} size="lg" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-lg font-semibold text-slate-900">{user.username}</p>
+                <p className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-600">
+                  <Mail className="h-4 w-4 text-slate-400" /> {user.email}
+                </p>
+                {user.bio && <p className="mt-2 text-sm text-slate-700">{user.bio}</p>}
               </div>
-              <div className="flex flex-col sm:flex-row gap-4 mt-8">
-                <button 
-                  onClick={() => setIsEditModalOpen(true)} 
-                  className="group relative overflow-hidden bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold px-8 py-4 rounded-2xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30"
-                >
-                  <span className="relative z-10 flex items-center">
-                    <Edit className="w-6 h-6 mr-2" />
-                    Edit Profile
-                  </span>
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500" />
-                </button>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setIsEditModalOpen(true)}>
+                  <Pencil className="h-4 w-4" /> Edit
+                </Button>
+                <Button variant="ghost" size="sm" onClick={handleLogout}>
+                  <LogOut className="h-4 w-4" /> Sign out
+                </Button>
               </div>
             </div>
+            <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 text-sm">
+              <div>
+                <dt className="text-slate-500">Trips</dt>
+                <dd className="text-lg font-semibold text-slate-900">{trips?.length ?? 0}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Member since</dt>
+                <dd className="text-lg font-semibold text-slate-900">
+                  {user.created_at ? new Date(user.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" }) : "–"}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        )
+      )}
+
+      <section className="mt-8">
+        <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          Trip invitations
+          {pendingInvites.length > 0 && (
+            <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs text-brand-800">{pendingInvites.length}</span>
+          )}
+        </h2>
+        {pendingInvites.length > 0 ? (
+          <ul className="mt-4 space-y-3">
+            {pendingInvites.map((invite) => (
+              <li key={invite._id} className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-card ring-1 ring-slate-200 sm:flex-row sm:items-center">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-slate-900">{invite.title}</p>
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
+                    {invite.destination && (
+                      <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-slate-400" />{invite.destination}</span>
+                    )}
+                    <span className="inline-flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5 text-slate-400" />{formatDateRange(invite.arrival, invite.departure)}</span>
+                    <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5 text-slate-400" />Invited by {invite.created_by_username}</span>
+                  </div>
+                </div>
+                <Button size="sm" onClick={() => handleAcceptInvite(invite._id)}>Join trip</Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-4 flex items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 px-5 py-6 text-sm text-slate-600">
+            <Inbox className="h-5 w-5 text-slate-400" />
+            No invitations right now. When a friend adds you to a trip, it shows up here.
           </div>
         )}
+      </section>
 
-        {/* Pending Invites Section */}
-        <div className={`bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-10 transition-all duration-1000 delay-700 ${
-          isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-        }`}>
-          <div className="flex items-center mb-8">
-            <div className="w-1 h-8 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full mr-4"></div>
-            <div className="w-12 h-12 bg-gradient-to-br from-[#416B6B] to-[#E08544] rounded-2xl flex items-center justify-center mr-6 shadow-lg">
-              <Mail className="w-7 h-7 text-white" />
-            </div>
-            <div>
-              <h3 className="text-3xl font-black text-black tracking-tight">Pending Invites</h3>
-              <p className="text-lg text-black font-semibold">Accept invitations to join upcoming trips</p>
-            </div>
-            {pendingInvites.length > 0 && (
-              <div className="ml-auto">
-                <span className="bg-gradient-to-r from-[#E08544] to-[#416B6B] text-white text-lg font-bold px-4 py-2 rounded-full shadow-lg">
-                  {pendingInvites.length}
-                </span>
-              </div>
-            )}
-          </div>
-          
-          {pendingInvites.length > 0 ? (
-            <div className="grid gap-8">
-              {pendingInvites.map((invite, index) => (
-                <div 
-                  key={invite._id} 
-                  className={`bg-white/90 backdrop-blur-md rounded-2xl shadow-lg border border-white/40 overflow-hidden transition-all duration-500 hover:shadow-2xl hover:scale-[1.02] ${
-                    isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-                  }`}
-                  style={{ transitionDelay: `${index * 100}ms` }}
-                >
-                  <div className="flex flex-col sm:flex-row">
-                    <div className="sm:w-48 h-32 sm:h-auto">
-                      <img 
-                        src={invite.cover_image_url || "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=400&h=300&fit=crop&crop=center"} 
-                        alt={invite.title} 
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="flex-1 p-8">
-                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start">
-                        <div className="flex-1">
-                          <h4 className="text-2xl font-black text-black mb-4">{invite.title}</h4>
-                          <div className="space-y-3 mb-6">
-                            <div className="flex items-center text-black font-semibold">
-                              <MapPin className="w-5 h-5 mr-3 text-[#E08544]" />
-                              <span>{invite.destination || "Amazing destination"}</span>
-                            </div>
-                            <div className="flex items-center text-black font-semibold">
-                              <Calendar className="w-5 h-5 mr-3 text-[#416B6B]" />
-                              <span>{formatDateRange(invite.arrival, invite.departure)}</span>
-                            </div>
-                            <div className="flex items-center text-black/70 font-semibold">
-                              <Users className="w-5 h-5 mr-3 text-[#416B6B]" />
-                              <span>Invited by {invite.created_by_username}</span>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex gap-4 mt-6 sm:mt-0 sm:ml-6">
-                          <button 
-                            onClick={() => setSelectedInvite(invite)} 
-                            className="group relative overflow-hidden text-[#416B6B] font-bold px-6 py-3 rounded-2xl hover:bg-[#416B6B] hover:text-white transition-all duration-300 border-2 border-[#416B6B]/20 hover:border-[#416B6B] focus:outline-none focus:ring-4 focus:ring-[#416B6B]/30"
-                          >
-                            <span className="relative z-10">View Details</span>
-                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500" />
-                          </button>
-                          <button 
-                            onClick={() => handleAcceptInvite(invite._id)} 
-                            className="group relative overflow-hidden bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold px-8 py-3 rounded-2xl hover:shadow-xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30"
-                          >
-                            <span className="relative z-10 flex items-center">
-                              <CheckCircle className="w-5 h-5 mr-2" />
-                              Accept
-                            </span>
-                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-16">
-              <div className="w-20 h-20 bg-gradient-to-br from-[#416B6B] to-[#E08544] rounded-full flex items-center justify-center mx-auto mb-6 shadow-2xl">
-                <Mail className="w-10 h-10 text-white" />
-              </div>
-              <h3 className="text-2xl font-black text-black mb-4">No pending invites</h3>
-              <p className="text-lg text-black font-semibold">When friends invite you to trips, they'll appear here</p>
-            </div>
-          )}
-        </div>
-      </div>
-      
-      {/* Invite Details Modal */}
-      <Dialog open={!!selectedInvite} onClose={() => setSelectedInvite(null)} className="relative z-50">
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-md" aria-hidden="true" />
-        <div className="fixed inset-0 flex items-center justify-center p-6">
-          <Dialog.Panel className="bg-white/95 backdrop-blur-md rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-10 shadow-2xl border border-white/30">
-            <div className="flex items-center mb-8">
-              <div className="w-1 h-8 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full mr-4"></div>
-              <Dialog.Title className="text-3xl font-black text-black tracking-tight">
-                Trip Invitation
-              </Dialog.Title>
-            </div>
-            {selectedInvite && (
-              <div className="space-y-6 text-black font-semibold">
-                <div>
-                  <h4 className="text-2xl font-black text-black mb-4">{selectedInvite.title}</h4>
-                  <div className="space-y-3">
-                    <div className="flex items-center">
-                      <MapPin className="w-5 h-5 mr-3 text-[#E08544]" />
-                      <span>{selectedInvite.destination || "Amazing destination"}</span>
-                    </div>
-                    <div className="flex items-center">
-                      <Calendar className="w-5 h-5 mr-3 text-[#416B6B]" />
-                      <span>{formatDateRange(selectedInvite.arrival, selectedInvite.departure)}</span>
-                    </div>
-                    <div className="flex items-center">
-                      <Users className="w-5 h-5 mr-3 text-[#416B6B]" />
-                      <span>Invited by {selectedInvite.created_by_username}</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-8 flex justify-end gap-4">
-                  <button 
-                    onClick={() => setSelectedInvite(null)} 
-                    className="group relative overflow-hidden text-[#416B6B] font-bold px-6 py-4 rounded-2xl hover:bg-[#416B6B] hover:text-white transition-all duration-300 border-2 border-[#416B6B]/20 hover:border-[#416B6B] focus:outline-none focus:ring-4 focus:ring-[#416B6B]/30"
-                  >
-                    <span className="relative z-10">Close</span>
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500" />
-                  </button>
-                  <button 
-                    onClick={() => handleAcceptInvite(selectedInvite._id)} 
-                    className="group relative overflow-hidden bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold px-8 py-4 rounded-2xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30"
-                  >
-                    <span className="relative z-10 flex items-center">
-                      <CheckCircle className="w-6 h-6 mr-2" />
-                      Accept Invitation
-                    </span>
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </Dialog.Panel>
-        </div>
-      </Dialog>
-      
-      <EditProfileModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} onProfileUpdated={onProfileUpdated} currentUser={user} />
-    </div>
+      <p className="mt-8 text-sm text-slate-500">
+        Looking for your trips? <Link to="/dashboard" className="font-medium text-brand-600 hover:text-brand-700">Go to the dashboard</Link>
+      </p>
+
+      <EditProfileModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        onProfileUpdated={onProfileUpdated}
+        currentUser={user}
+      />
+    </main>
   );
 };
 

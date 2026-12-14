@@ -1,7 +1,56 @@
+@import "@fontsource-variable/inter";
 @import "tailwindcss";
 
-/* You can add your own custom global CSS rules here below the @import */
-/* For example: */
-/* body {
-  font-family: 'Inter', sans-serif;
-} */
+/* Design tokens: clean product look. Slate neutrals, one sunset-orange
+   accent for primary actions, deep teal for secondary accents. */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-brand-50: #fff5ee;
+  --color-brand-100: #ffe7d6;
+  --color-brand-200: #fdcaa9;
+  --color-brand-300: #f9a473;
+  --color-brand-400: #f2803f;
+  --color-brand-500: #e8692a;
+  --color-brand-600: #c9541c;
+  --color-brand-700: #a6421a;
+  --color-brand-800: #85371b;
+  --color-brand-900: #6c2f19;
+
+  --color-teal-50: #eff8f7;
+  --color-teal-100: #d7eeeb;
+  --color-teal-500: #2f7d77;
+  --color-teal-600: #23655f;
+  --color-teal-700: #1f514d;
+  --color-teal-900: #143331;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-pop: 0 10px 30px -10px rgb(15 23 42 / 0.25);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-slate-50 text-slate-900 font-sans;
+  }
+  a {
+    text-decoration: none;
+  }
+  ::selection {
+    @apply bg-brand-200 text-slate-900;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

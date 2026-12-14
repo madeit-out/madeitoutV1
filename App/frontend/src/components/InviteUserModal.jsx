@@ -33,23 +33,23 @@ export default function InviteUserModal({ isOpen, onClose, tripId }) {
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-50">
       {/* Overlay */}
-      <div className="fixed inset-0 bg-black/70 backdrop-blur-md" aria-hidden="true" />
+      <div className="fixed inset-0 bg-slate-900/40" aria-hidden="true" />
 
-      <div className="fixed inset-0 flex items-center justify-center p-6">
+      <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
         {/* Modal Panel */}
-        <Dialog.Panel className="bg-white/95 backdrop-blur-md rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-10 shadow-2xl border border-white/30">
+        <Dialog.Panel className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-pop">
           {/*  Header */}
-          <div className="flex items-center justify-center mb-8">
-            <div className="w-1 h-8 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full mr-4"></div>
-            <UserPlus className="w-8 h-8 text-[#416B6B] mr-4" />
-            <Dialog.Title className="text-3xl font-black text-black tracking-tight">
+          <div className="mb-5">
+            <div className="hidden"></div>
+            <UserPlus className="hidden" />
+            <Dialog.Title className="text-lg font-semibold text-slate-900">
               Invite User to Trip
             </Dialog.Title>
           </div>
 
           {/* Input field */}
           <div className="mb-6">
-            <label className="block text-sm font-bold text-black tracking-wide mb-3">
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">
               Username
             </label>
             <input
@@ -57,32 +57,32 @@ export default function InviteUserModal({ isOpen, onClose, tripId }) {
               placeholder="Enter username"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              className="w-full px-6 py-5 bg-white/90 text-black placeholder-black/40 border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm"
+              className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm"
             />
-            {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
-            {successMessage && <p className="text-green-600 text-sm mt-2 font-bold">{successMessage}</p>}
+            {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+            {successMessage && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{successMessage}</p>}
           </div>
 
           {/*Button Container */}
-          <div className="flex gap-4 mt-10">
+          <div className="mt-6 flex gap-2">
             {/* Cancel Button */}
             <button
               onClick={onClose}
               disabled={isInviting}
-              className="group relative overflow-hidden flex-1 text-[#416B6B] font-bold px-6 py-5 rounded-2xl hover:bg-[#416B6B] hover:text-white transition-all duration-300 border-2 border-[#416B6B]/20 hover:border-[#416B6B] focus:outline-none focus:ring-4 focus:ring-[#416B6B]/30 disabled:opacity-50"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-white px-4 h-10 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
             >
               <span className="relative z-10 flex items-center justify-center">
-                <X className="w-5 h-5 mr-2" />
+                <X className="h-4 w-4" />
                 Cancel
               </span>
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500" />
+              <div className="hidden" />
             </button>
 
             {/* Send Invite Button */}
             <button
               onClick={handleInvite}
               disabled={isInviting}
-              className="group relative overflow-hidden flex-1 bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold px-8 py-5 rounded-2xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30 disabled:opacity-50 disabled:transform-none"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 h-10 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isInviting ? (
                 <div className="flex items-center justify-center">
@@ -91,11 +91,11 @@ export default function InviteUserModal({ isOpen, onClose, tripId }) {
                 </div>
               ) : (
                 <span className="relative z-10 flex items-center justify-center">
-                  <Send className="w-6 h-6 mr-2" />
+                  <Send className="h-4 w-4" />
                   Send Invite
                 </span>
               )}
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+              <div className="hidden" />
             </button>
           </div>
         </Dialog.Panel>

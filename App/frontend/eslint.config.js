@@ -23,7 +23,12 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^[A-Z_]' }],
     },
+  },
+  {
+    // Context and UI helper modules export hooks and class helpers too.
+    files: ['src/context/**', 'src/components/ui/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
 ])
