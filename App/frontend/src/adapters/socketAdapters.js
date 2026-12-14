@@ -46,3 +46,21 @@ export function connectTripChat(tripId, { onHistory, onMessage, onStatus, onErro
     close: () => socket.disconnect(),
   };
 }
+
+/**
+ * Listens for changes to a trip's itinerary, ideas and expenses made by other
+ * members. Calls onUpdate(kind) with "events", "proposals" or "expenses".
+ * Returns a function that stops listening.
+ */
+export function watchTrip(tripId, onUpdate) {
+  const token = localStorage.getItem("token");
+  if (!token || !tripId) return () => {};
+
+  const socket = io(`${URL}/chat`, { auth: { token }, reconnectionAttempts: 5, timeout: 10000 });
+  // (Re)join on every connect, so updates resume after a dropped connection.
+  socket.on("connect", () => socket.emit("watchTrip", tripId));
+  socket.on("trip updated", (msg) => {
+    if (msg?.tripId === tripId) onUpdate?.(msg.kind);
+  });
+  return () => socket.disconnect();
+}

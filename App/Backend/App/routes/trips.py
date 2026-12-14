@@ -471,6 +471,8 @@ def delete_trip(trip_id):
 
     # Also delete all events associated with this trip for data integrity
     db.events.delete_many({"trip_id": trip_obj_id})
+    db.proposals.delete_many({"trip_id": trip_obj_id})
+    db.expenses.delete_many({"trip_id": trip_obj_id})
 
     return (
         jsonify({"message": "Trip and all associated events deleted successfully"}),

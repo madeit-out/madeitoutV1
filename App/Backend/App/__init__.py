@@ -125,11 +125,13 @@ def create_app():
     from .routes.ai import ai_bp
     from .routes.auth import auth_bp
     from .routes.events import events_bp
+    from .routes.group import group_bp
     from .routes.travel import travel_bp
     from .routes.trips import trips_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(trips_bp, url_prefix="/api/trips")
+    app.register_blueprint(group_bp, url_prefix="/api/trips")
     app.register_blueprint(events_bp, url_prefix="/api/events")
     app.register_blueprint(ai_bp, url_prefix="/api/ai")
     app.register_blueprint(travel_bp, url_prefix="/api/travel")

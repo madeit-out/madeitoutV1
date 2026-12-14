@@ -279,6 +279,28 @@ export const AiAPI = {
 };
 
 // -------------------------
+// Group planning API (activity ideas, votes and shared expenses)
+// -------------------------
+export const GroupAPI = {
+  getProposals: async (tripId) => (await api.get(`/trips/${tripId}/proposals`)).data,
+  propose: async (tripId, idea) => (await api.post(`/trips/${tripId}/proposals`, idea)).data,
+  // value: 1 (I'm in), -1 (not for me) or 0 (clear my vote).
+  vote: async (tripId, proposalId, value) =>
+    (await api.post(`/trips/${tripId}/proposals/${proposalId}/vote`, { value })).data,
+  promote: async (tripId, proposalId, times) =>
+    (await api.post(`/trips/${tripId}/proposals/${proposalId}/promote`, times)).data,
+  removeProposal: async (tripId, proposalId) =>
+    (await api.delete(`/trips/${tripId}/proposals/${proposalId}`)).data,
+
+  getExpenses: async (tripId) => (await api.get(`/trips/${tripId}/expenses`)).data,
+  addExpense: async (tripId, expense) => (await api.post(`/trips/${tripId}/expenses`, expense)).data,
+  deleteExpense: async (tripId, expenseId) =>
+    (await api.delete(`/trips/${tripId}/expenses/${expenseId}`)).data,
+  // Records that `from` paid `to` back.
+  settle: async (tripId, payment) => (await api.post(`/trips/${tripId}/settle`, payment)).data,
+};
+
+// -------------------------
 // Travel API (flights + hotels)
 // -------------------------
 // Provider keys (Duffel, LiteAPI) live on the backend. Without them the

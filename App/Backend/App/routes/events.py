@@ -5,6 +5,7 @@ from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from .. import validation as v
 from ..models.event import Event
+from .sockets import notify_trip
 
 events_bp = Blueprint("events", __name__)
 
@@ -66,6 +67,7 @@ def create_event():
         )
         result = db.events.insert_one(event.to_dict())
         created_event = db.events.find_one({"_id": result.inserted_id})
+        notify_trip(trip_obj_id, "events")
         return jsonify(Event.from_dict(created_event).to_json()), 201
     except errors.InvalidId:
         return jsonify({"error": "Invalid trip_id format"}), 400
@@ -127,6 +129,7 @@ def update_event(event_id):
         update["$unset"] = {"lat": "", "lng": ""}
     db.events.update_one({"_id": event_obj_id}, update)
     updated_event = db.events.find_one({"_id": event_obj_id})
+    notify_trip(trip["_id"], "events")
     return jsonify(Event.from_dict(updated_event).to_json())
 
 
@@ -155,4 +158,10 @@ def delete_event(event_id):
         )
 
     db.events.delete_one({"_id": event_obj_id})
+    # An idea promoted into this event goes back on the shortlist.
+    db.proposals.update_many(
+        {"event_id": event_obj_id}, {"$set": {"status": "open"}, "$unset": {"event_id": ""}}
+    )
+    notify_trip(trip["_id"], "events")
+    notify_trip(trip["_id"], "proposals")
     return jsonify({"message": "Event deleted successfully"})

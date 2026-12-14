@@ -44,6 +44,8 @@ Planning a group trip usually happens across a group chat, a spreadsheet and a d
 - **Shared itinerary.** Flights, stays, meals and activities, organised day by day and visible to everyone on the trip.
 - **Budget at a glance.** Every event can carry a cost, and the trip rolls them up against the group's budget.
 - **Live group chat per trip.** Real-time messaging over Socket.IO, with history, right next to the plan.
+- **Group decisions.** Anyone on the trip can suggest an activity; the group votes, and the winners go straight onto the itinerary.
+- **Shared expenses.** Log who paid for what, split it between any members, and get the fewest payments that square everyone up. Changes from other members show up live.
 - **AI trip ideas.** Describe the trip and Google Gemini drafts a day-by-day plan to start from. The API key stays on the server.
 - **Flights and hotels.** Search flights (Duffel) and hotels (LiteAPI), then add a result to a trip's itinerary in one click. Keys stay on the server, and without them search shows clearly labelled sample results.
 - **Invites.** Add friends by email; they accept or decline from their profile.
@@ -57,6 +59,8 @@ Planning a group trip usually happens across a group chat, a spreadsheet and a d
 | ![Landing page with "Try the live demo" call to action](docs/media/home.png) | ![Dashboard showing current, upcoming and past trips](docs/media/dashboard.png) |
 | **Day-by-day itinerary with budget** | **Live trip chat** |
 | ![Itinerary for a Lisbon trip with days, events and planned spend](docs/media/itinerary.png) | ![Trip chat drawer with messages from the group](docs/media/chat.png) |
+| **Vote on activities** | **Split expenses and settle up** |
+| ![Ideas ranked by votes, with "Add to itinerary" buttons](docs/media/ideas.png) | ![Expenses with balances and suggested payments](docs/media/expenses.png) |
 | **New trip flow** | **Mobile** |
 | ![Step-by-step new trip form](docs/media/create.png) | <img src="docs/media/mobile-itinerary.png" alt="Itinerary on a phone" width="260" /> |
 
@@ -252,7 +256,7 @@ Work in progress, in rough priority order:
 
 - [ ] **AI trip builder.** Type "4 days in Lisbon, mid budget" and get a full, editable itinerary drafted by Gemini. _Screenshot coming soon._
 - [ ] **Map view.** Each trip's stops on a map, with routes between them. _Screenshot coming soon._
-- [ ] **Group decisions.** Vote on activities and split expenses, building on the live chat.
+- [x] **Group decisions.** Vote on activities and split expenses, building on the live chat.
 - [x] **Flights and hotels** through Duffel and LiteAPI, replacing the retired Amadeus integration.
 - [ ] **Browser end-to-end tests** with Playwright in the pipeline.
 - [ ] **Error tracking and uptime monitoring.**

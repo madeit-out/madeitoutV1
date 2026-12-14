@@ -45,6 +45,28 @@ _TRIPS = [
             (2, "19:30", 2, "activity", "Fado night", "Mouraria", 40),
             (3, "11:00", 3, "flight", "Fly home", "Humberto Delgado Airport", 0),
         ],
+        # Group ideas: (who suggested, title, location, type, cost per person,
+        # who voted up, who voted down, itinerary event it became or None).
+        # People are indexes into [guest, *trip companions].
+        "ideas": [
+            (2, "Fado night in Mouraria", "Mouraria", "activity", 40, [2, 0, 1], [], "Fado night"),
+            (2, "Sunset at Miradouro da Senhora do Monte", "Miradouro da Senhora do Monte",
+             "activity", None, [2, 1, 0], [], None),
+            (1, "Lunch at Time Out Market", "Time Out Market", "food", 25, [1, 2], [], None),
+            (0, "Browse LX Factory", "LX Factory", "activity", None, [0, 2], [1], None),
+            (1, "Beach afternoon in Cascais", "Cascais", "activity", 8, [1], [2], None),
+        ],
+        # Shared costs: (who paid, description, category, amount, split among
+        # (None = everyone), day of the trip).
+        "expenses": [
+            (0, "Alfama guesthouse, 3 nights", "lodging", 540, None, 0),
+            (0, "Taxi from the airport", "transport", 28.50, None, 0),
+            (1, "Dinner at Taberna da Rua das Flores", "food", 96.40, None, 0),
+            (1, "Pastéis de nata run", "food", 12, [1, 2], 1),
+            (2, "Sintra train tickets", "transport", 16.20, None, 2),
+        ],
+        # Payments already made back: (from, to, amount).
+        "settlements": [(2, 0, 100)],
     },
     {
         "title": "Tokyo Spring Break",
@@ -71,6 +93,19 @@ _TRIPS = [
             (5, "18:00", 3, "food", "Izakaya farewell dinner", "Golden Gai", 70),
             (6, "11:00", 11, "flight", "Fly home", "Haneda Airport", 0),
         ],
+        "ideas": [
+            (2, "teamLab Planets", "Toyosu", "activity", 32, [2, 0, 1, 3], [], "teamLab Planets"),
+            (3, "Karaoke night in Shibuya", "Shibuya", "activity", 20, [3, 1, 2], [], None),
+            (1, "Morning sumo practice", "Ryōgoku", "activity", 0, [1, 0], [], None),
+            (0, "Ghibli Museum", "Ghibli Museum", "activity", 10, [0, 2], [3], None),
+            (3, "Yakitori in Omoide Yokocho", "Omoide Yokocho", "food", 30, [3], [], None),
+            (1, "Day trip to Nikko", "Nikko", "transport", 45, [1], [0, 2], None),
+        ],
+        "expenses": [
+            (0, "Shinjuku hotel deposit", "lodging", 630, None, 0),
+            (2, "teamLab Planets tickets", "activity", 128, None, 2),
+        ],
+        "settlements": [],
     },
     {
         "title": "Mexico City Food Tour",
@@ -90,6 +125,14 @@ _TRIPS = [
             (2, "11:00", 3, "activity", "Frida Kahlo Museum", "Coyoacán", 16),
             (3, "20:00", 3, "food", "Mezcal tasting in Roma Norte", "Roma Norte", 45),
         ],
+        "ideas": [],
+        "expenses": [
+            (1, "Condesa apartment, 4 nights", "lodging", 480, None, 0),
+            (0, "Teotihuacán tour", "activity", 190, None, 1),
+            (0, "Tacos and mezcal", "food", 64, None, 3),
+        ],
+        # All square: Marcus paid back what he owed.
+        "settlements": [(0, 1, 113)],
     },
 ]
 
@@ -121,6 +164,15 @@ _PLACES = {
     "Teotihuacán": (19.6925, -98.8438),
     "Coyoacán": (19.3551, -99.1625),
     "Roma Norte": (19.4194, -99.1617),
+    # Places from the group's ideas, so promoted ideas land on the map too.
+    "Miradouro da Senhora do Monte": (38.7192, -9.1328),
+    "Time Out Market": (38.7069, -9.1459),
+    "LX Factory": (38.7037, -9.1784),
+    "Cascais": (38.6979, -9.4215),
+    "Ryōgoku": (35.6967, 139.7930),
+    "Ghibli Museum": (35.6962, 139.5704),
+    "Omoide Yokocho": (35.6930, 139.6995),
+    "Nikko": (36.7199, 139.6982),
 }
 
 
@@ -147,6 +199,8 @@ def cleanup_expired_demos(db, now=None):
     if trip_ids:
         db.events.delete_many({"trip_id": {"$in": trip_ids}})
         db.trip_chats.delete_many({"tripId": {"$in": trip_ids}})
+        db.proposals.delete_many({"trip_id": {"$in": trip_ids}})
+        db.expenses.delete_many({"trip_id": {"$in": trip_ids}})
         db.trips.delete_many({"_id": {"$in": trip_ids}})
     db.users.delete_many({"_id": {"$in": expired_ids}})
     return len(expired_ids)
@@ -166,6 +220,70 @@ def _demo_user(username, tag, password_hash, now):
         "created_at": now,
         "demo_expires_at": now + DEMO_TTL,
     }
+
+
+def _seed_group_planning(db, spec, trip_id, people, events, start, now):
+    """Activity ideas with votes, and shared expenses, for one demo trip."""
+    event_ids = {e["title"]: e["_id"] for e in events}
+    ids = [p["_id"] for p in people]
+    proposals = []
+    for i, (who, title, place, kind, cost, up, down, became) in enumerate(spec["ideas"]):
+        proposals.append(
+            {
+                "_id": ObjectId(),
+                "trip_id": trip_id,
+                "title": title,
+                "notes": "",
+                "location": place,
+                "type": kind,
+                "cost": cost,
+                "created_by": ids[who],
+                "up": [ids[v] for v in up],
+                "down": [ids[v] for v in down],
+                "status": "added" if became else "open",
+                "event_id": event_ids.get(became),
+                **_coords(place),
+                "created_at": now - timedelta(hours=30 - i),
+            }
+        )
+    if proposals:
+        db.proposals.insert_many(proposals)
+
+    expenses = []
+    for i, (who, description, category, amount, split, day) in enumerate(spec["expenses"]):
+        expenses.append(
+            {
+                "_id": ObjectId(),
+                "trip_id": trip_id,
+                "kind": "expense",
+                "description": description,
+                "category": category,
+                "amount_cents": round(amount * 100),
+                "paid_by": ids[who],
+                "split_among": [ids[s] for s in split] if split else list(ids),
+                "date": (start + timedelta(days=day)).isoformat(),
+                "created_by": ids[who],
+                "created_at": now - timedelta(hours=20 - i),
+            }
+        )
+    for i, (payer, payee, amount) in enumerate(spec["settlements"]):
+        expenses.append(
+            {
+                "_id": ObjectId(),
+                "trip_id": trip_id,
+                "kind": "settlement",
+                "description": f"{people[payer]['username']} paid {people[payee]['username']}",
+                "category": "other",
+                "amount_cents": round(amount * 100),
+                "paid_by": ids[payer],
+                "split_among": [ids[payee]],
+                "date": now.date().isoformat(),
+                "created_by": ids[payer],
+                "created_at": now - timedelta(hours=2 - i),
+            }
+        )
+    if expenses:
+        db.expenses.insert_many(expenses)
 
 
 def create_demo_account(db, password_hash, now=None):
@@ -233,8 +351,12 @@ def create_demo_account(db, password_hash, now=None):
             )
         db.events.insert_many(events)
 
-        # Chat history: speaker 0 is the guest, 1+ are the trip's companions.
-        speakers = [guest] + [companions[i] for i in spec["companions"]]
+        # Speaker 0 is the guest, 1+ are the trip's companions.
+        people = [guest] + [companions[i] for i in spec["companions"]]
+        _seed_group_planning(db, spec, trip_id, people, events, start, now)
+
+        # Chat history, in the same speaker order.
+        speakers = people
         chat_start = now - timedelta(hours=len(spec["chat"]) * 3)
         db.trip_chats.insert_many(
             [
