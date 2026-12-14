@@ -27,6 +27,11 @@ export default defineConfig([
     },
   },
   {
+    // Build tooling runs in Node, not the browser.
+    files: ['*.config.js'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     // Context and UI helper modules export hooks and class helpers too.
     files: ['src/context/**', 'src/components/ui/**'],
     rules: { 'react-refresh/only-export-components': 'off' },

@@ -1,11 +1,10 @@
-from flask import Blueprint, request, jsonify, current_app
-from flask_jwt_extended import jwt_required, get_jwt_identity
-from bson import ObjectId, errors
 from datetime import datetime
 
+from bson import ObjectId, errors
+from flask import Blueprint, current_app, jsonify, request
+from flask_jwt_extended import get_jwt_identity, jwt_required
+
 from ..models.trip import Trip
-from ..models.user import User
-from ..models.event import Event  # Make sure to import the Event model
 
 trips_bp = Blueprint("trips", __name__)
 

@@ -3,6 +3,7 @@
 # gevent.monkey.patch_all(ssl=False)
 
 import os
+
 from App import create_app
 
 app, socketio_instance = create_app()

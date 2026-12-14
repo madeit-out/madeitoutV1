@@ -1,8 +1,10 @@
-from flask import Blueprint, request, jsonify, current_app
-from flask_jwt_extended import jwt_required
-from .. import limiter
 import os
+
 import requests
+from flask import Blueprint, current_app, jsonify, request
+from flask_jwt_extended import jwt_required
+
+from .. import limiter
 
 ai_bp = Blueprint("ai", __name__)
 

@@ -1,5 +1,7 @@
 from datetime import datetime
+
 from bson import ObjectId
+
 
 class Trip:
     def __init__(

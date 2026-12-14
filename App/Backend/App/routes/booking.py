@@ -1,6 +1,6 @@
-from flask import Blueprint, request, jsonify, current_app
-from flask_jwt_extended import jwt_required
 from amadeus import ResponseError
+from flask import Blueprint, current_app, jsonify, request
+from flask_jwt_extended import jwt_required
 
 booking_bp = Blueprint("booking", __name__)
 

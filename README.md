@@ -1,6 +1,9 @@
 # 🌟 Made It Out https://madeitoutv1.onrender.com/
 **A full-stack trip planning application with AI-powered features and real-time collaboration**
 
+[![CI](https://github.com/madeit-out/madeitoutV1/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/madeit-out/madeitoutV1/actions/workflows/ci.yml)
+[![Deploy](https://github.com/madeit-out/madeitoutV1/actions/workflows/deploy.yml/badge.svg)](https://github.com/madeit-out/madeitoutV1/actions/workflows/deploy.yml)
+
 [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
 [![Flask](https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
@@ -243,6 +246,35 @@ Made It Out is a comprehensive trip planning platform that brings your travel dr
 ### 📱 Mobile
 - **Android (Chrome)**: Menu → "Add to Home screen"
 - **iOS (Safari)**: Share button → "Add to Home Screen"
+
+---
+
+## 🧪 Testing and CI/CD
+
+Every pull request and every push to `main` runs the [CI workflow](.github/workflows/ci.yml):
+
+| Job | What it checks |
+| --- | --- |
+| Backend lint | `ruff` on the Flask API (bugs, unused code, import order) |
+| Backend unit tests | `pytest` with an in-memory MongoDB (mongomock), with coverage |
+| Backend integration tests | Full API flows against a real **MongoDB 7** service container: sign-up and login, guest demo, trips and invites, itinerary events, and Socket.IO trip chat |
+| Frontend | ESLint, Vitest component tests, and the production Vite build |
+
+When CI passes on `main`, the [Deploy workflow](.github/workflows/deploy.yml) triggers a Render deploy of that exact commit, waits until `/api/health` reports the new commit, then smoke tests the live site (health, home page, demo login, trips).
+
+Run the tests locally:
+
+```bash
+# Backend unit tests (no database needed)
+cd App/Backend && pytest -m "not integration"
+
+# Backend integration tests (needs a MongoDB server)
+docker run -d -p 27017:27017 mongo:7.0
+TEST_MONGO_URI=mongodb://localhost:27017 pytest -m integration
+
+# Frontend
+cd App/frontend && npm run lint && npm test && npm run build
+```
 
 ---
 

@@ -82,3 +82,10 @@ def test_auth_login_is_rate_limited(client):
     # reaches the view function.
     assert all(r.status_code == 401 for r in responses[:10])
     assert responses[10].status_code == 429
+
+
+def test_health_endpoint_responds(client):
+    """/api/health answers with JSON instead of falling through to the SPA."""
+    response = client.get("/api/health")
+    assert response.status_code in (200, 503)
+    assert set(response.get_json()) == {"status", "database", "commit"}
