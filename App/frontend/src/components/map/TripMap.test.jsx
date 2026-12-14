@@ -77,6 +77,15 @@ describe("TripMap", () => {
     expect(screen.queryByText(/Finding/)).not.toBeInTheDocument();
   });
 
+  it("credits OpenStreetMap and uses no keyed tile provider", async () => {
+    TripAPI.getTripMap.mockResolvedValue(lisbon);
+    const { container } = render(<TripMap tripId="t1" arrival="2026-05-01" refreshKey="" />);
+    await waitFor(() => expect(pins(container)).toHaveLength(3));
+    const credit = container.querySelector(".leaflet-control-attribution");
+    expect(credit.textContent).toMatch(/OpenStreetMap contributors/);
+    expect(credit.textContent).not.toMatch(/CARTO/);
+  });
+
   it("explains an empty map", async () => {
     TripAPI.getTripMap.mockResolvedValue({ center: lisbon.center, stops: [], unplaced: [], pending: 0 });
     render(<TripMap tripId="t1" arrival="2026-05-01" refreshKey="" />);
