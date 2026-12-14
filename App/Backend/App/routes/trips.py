@@ -6,6 +6,7 @@ from datetime import datetime
 from ..models.trip import Trip
 from ..models.user import User
 from ..models.event import Event  # Make sure to import the Event model
+from .. import geocode
 
 trips_bp = Blueprint("trips", __name__)
 
@@ -238,6 +239,94 @@ def get_trip(trip_id):
     return jsonify(enhance_trip_data(db, trip))
 
 
+# New places looked up per map request. Nominatim allows one lookup a second,
+# so this keeps a request short; the frontend asks again while "pending" > 0.
+MAP_LOOKUPS_PER_REQUEST = 4
+
+
+@trips_bp.route("/<trip_id>/map", methods=["GET"])
+@jwt_required()
+def get_trip_map(trip_id):
+    """Itinerary stops with coordinates, in visiting order, for the map view."""
+    db = current_app.db
+    user_id = get_user_object_id()
+    try:
+        trip_obj_id = ObjectId(trip_id)
+    except errors.InvalidId:
+        return jsonify({"error": "Invalid trip ID"}), 400
+
+    trip = db.trips.find_one({"_id": trip_obj_id})
+    if not trip or user_id not in trip.get("members", []):
+        return jsonify({"error": "Trip not found or unauthorized"}), 404
+
+    destination = trip.get("destination", "")
+    budget = MAP_LOOKUPS_PER_REQUEST
+    unavailable = False
+
+    def lookup(query):
+        """Coordinates for query, spending the lookup budget only on cache misses.
+        Returns (point, deferred)."""
+        nonlocal budget, unavailable
+        if not query:
+            return None, False
+        cached = geocode.is_cached(db, query)
+        if not cached and (unavailable or budget <= 0):
+            return None, True
+        try:
+            point = geocode.geocode(db, query)
+        except geocode.GeocodeUnavailable as exc:
+            current_app.logger.warning("Geocoding failed for %r: %s", query, exc)
+            unavailable = True
+            return None, True
+        if not cached:
+            budget -= 1
+        return point, False
+
+    center = None
+    if trip.get("lat") is not None and trip.get("lng") is not None:
+        center = {"lat": trip["lat"], "lng": trip["lng"]}
+    elif destination:
+        point, _ = lookup(destination)
+        if point:
+            center = {"lat": point[0], "lng": point[1]}
+            db.trips.update_one({"_id": trip_obj_id}, {"$set": {"lat": point[0], "lng": point[1]}})
+
+    stops, unplaced, pending = [], [], 0
+    for event in db.events.find({"trip_id": trip_obj_id}).sort("start_time", 1):
+        info = {
+            "_id": str(event["_id"]),
+            "title": event.get("title", ""),
+            "type": event.get("type", "activity"),
+            "location": event.get("location", ""),
+            "start_time": event.get("start_time"),
+        }
+        if isinstance(info["start_time"], datetime):
+            info["start_time"] = info["start_time"].isoformat()
+        if not info["location"]:
+            continue
+        if event.get("lat") is not None and event.get("lng") is not None:
+            stops.append({**info, "lat": event["lat"], "lng": event["lng"]})
+            continue
+        point, deferred = lookup(geocode.place_query(info["location"], destination))
+        if point:
+            db.events.update_one({"_id": event["_id"]}, {"$set": {"lat": point[0], "lng": point[1]}})
+            stops.append({**info, "lat": point[0], "lng": point[1]})
+        elif deferred:
+            pending += 1
+        else:
+            unplaced.append(info)
+
+    return jsonify(
+        {
+            "center": center,
+            "stops": stops,
+            "unplaced": unplaced,
+            "pending": pending,
+            "unavailable": unavailable,
+        }
+    )
+
+
 # In app/routes/trips.py
 
 
@@ -279,7 +368,13 @@ def update_trip(trip_id):
     if not update_fields:
         return jsonify({"error": "No update fields provided"}), 400
 
-    db.trips.update_one({"_id": trip_obj_id}, {"$set": update_fields})
+    update = {"$set": update_fields}
+    if "destination" in update_fields and update_fields["destination"] != trip_to_update.get("destination"):
+        # Map pins were looked up within the old destination; drop them so
+        # the map finds the places again for the new one.
+        update["$unset"] = {"lat": "", "lng": ""}
+        db.events.update_many({"trip_id": trip_obj_id}, {"$unset": {"lat": "", "lng": ""}})
+    db.trips.update_one({"_id": trip_obj_id}, update)
 
     updated_trip = db.trips.find_one({"_id": trip_obj_id})
     return jsonify(enhance_trip_data(db, updated_trip))
