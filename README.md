@@ -47,6 +47,7 @@ Planning a group trip usually happens across a group chat, a spreadsheet and a d
 - **Group decisions.** Anyone on the trip can suggest an activity; the group votes, and the winners go straight onto the itinerary.
 - **Shared expenses.** Log who paid for what, split it between any members, and get the fewest payments that square everyone up. Changes from other members show up live.
 - **AI trip ideas.** Describe the trip and Google Gemini drafts a day-by-day plan to start from. The API key stays on the server.
+- **Flights and hotels.** Search flights (Duffel) and hotels (LiteAPI), then add a result to a trip's itinerary in one click. Keys stay on the server, and without them search shows clearly labelled sample results.
 - **Invites.** Add friends by email; they accept or decline from their profile.
 - **Accounts.** Email and password (bcrypt + JWT) or Google sign-in.
 - **One-click guest demo.** Visitors get their own seeded, short-lived account, so nobody has to sign up to see the product.
@@ -182,6 +183,8 @@ SECRET_KEY=change-me-too
 
 # Optional
 GEMINI_API_KEY=your-gemini-key        # enables AI trip ideas
+DUFFEL_ACCESS_TOKEN=duffel_test_...   # live flight search (sample data without it)
+LITEAPI_API_KEY=your-sandbox-key      # live hotel search (sample data without it)
 GOOGLE_CLIENT_ID=...                  # enables Google sign-in
 GOOGLE_CLIENT_SECRET=...
 ```
@@ -254,7 +257,7 @@ Work in progress, in rough priority order:
 - [ ] **AI trip builder.** Type "4 days in Lisbon, mid budget" and get a full, editable itinerary drafted by Gemini. _Screenshot coming soon._
 - [ ] **Map view.** Each trip's stops on a map, with routes between them. _Screenshot coming soon._
 - [x] **Group decisions.** Vote on activities and split expenses, building on the live chat.
-- [ ] **Flights and hotels** through a new provider, replacing the retired Amadeus integration.
+- [x] **Flights and hotels** through Duffel and LiteAPI, replacing the retired Amadeus integration.
 - [ ] **Browser end-to-end tests** with Playwright in the pipeline.
 - [ ] **Error tracking and uptime monitoring.**
 - [ ] **No cold starts** on the live demo.

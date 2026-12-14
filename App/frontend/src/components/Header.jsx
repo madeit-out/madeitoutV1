@@ -1,6 +1,6 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
-import { LogOut, User as UserIcon, Sparkles } from "lucide-react";
+import { LogOut, Plane, User as UserIcon, Sparkles } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import Logo from "./ui/Logo";
 import Avatar from "./ui/Avatar";
@@ -43,6 +43,9 @@ export default function Header() {
               <NavLink to="/dashboard" className={navLinkClass}>
                 Trips
               </NavLink>
+              <NavLink to="/travel" className={navLinkClass}>
+                Flights & hotels
+              </NavLink>
               <NavLink to="/profile" className={navLinkClass}>
                 Profile
               </NavLink>
@@ -67,6 +70,14 @@ export default function Header() {
                   <p className="truncate text-xs text-slate-500">{user.email}</p>
                 </div>
                 <div className="my-1 h-px bg-slate-100" />
+                <MenuItem>
+                  <Link
+                    to="/travel"
+                    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 data-[focus]:bg-slate-100 sm:hidden"
+                  >
+                    <Plane className="h-4 w-4" /> Flights & hotels
+                  </Link>
+                </MenuItem>
                 <MenuItem>
                   <Link
                     to="/profile"

@@ -1,12 +1,30 @@
 
 from bson import ObjectId, errors
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify
 from flask_jwt_extended import get_jwt_identity, jwt_required
 
+from .. import validation as v
 from ..models.event import Event
 from .sockets import notify_trip
 
 events_bp = Blueprint("events", __name__)
+
+# Fields a trip member can set on an event, each with its validator. Anything
+# else in the body (_id, created_by, trip_id on update...) is ignored.
+EVENT_FIELDS = {
+    "title": lambda val: v.text(val, "title", v.MAX_TITLE, allow_empty=False),
+    "notes": lambda val: v.text(val, "notes", v.MAX_LONG_TEXT),
+    "location": lambda val: v.text(val, "location", v.MAX_SHORT_TEXT),
+    "start_time": lambda val: v.iso_datetime(val, "start_time"),
+    "end_time": lambda val: v.iso_datetime(val, "end_time"),
+    "type": lambda val: v.choice(val, "type", v.EVENT_TYPES),
+    "cost": lambda val: v.number(val, "cost"),
+    "status": lambda val: v.choice(val, "status", v.EVENT_STATUSES),
+}
+
+
+def clean_event_fields(data):
+    return {key: clean(data[key]) for key, clean in EVENT_FIELDS.items() if key in data}
 
 
 def get_user_object_id():
@@ -25,9 +43,12 @@ def create_event():
     if not user_id:
         return jsonify({"error": "Unauthorized"}), 401
 
-    data = request.get_json()
+    data = v.json_body()
     if not data.get("trip_id") or not data.get("title"):
         return jsonify({"error": "Missing trip_id and title"}), 400
+    if not isinstance(data["trip_id"], str):
+        return jsonify({"error": "Invalid trip_id format"}), 400
+    fields = clean_event_fields(data)
 
     try:
         trip_obj_id = ObjectId(data["trip_id"])
@@ -35,7 +56,15 @@ def create_event():
         if not trip:
             return jsonify({"error": "Trip not found or you are not a member"}), 403
 
-        event = Event.from_dict({**data, "created_by": user_id})
+        event = Event.from_dict(
+            {
+                "start_time": None,
+                "end_time": None,
+                **{k: val for k, val in fields.items() if val is not None},
+                "trip_id": trip_obj_id,
+                "created_by": user_id,
+            }
+        )
         result = db.events.insert_one(event.to_dict())
         created_event = db.events.find_one({"_id": result.inserted_id})
         notify_trip(trip_obj_id, "events")
@@ -89,22 +118,7 @@ def update_event(event_id):
     if not trip:
         return jsonify({"error": "You do not have permission to edit this event"}), 403
 
-    data = request.get_json()
-    update_fields = {
-        k: v
-        for k, v in data.items()
-        if k
-        in [
-            "title",
-            "notes",
-            "location",
-            "start_time",
-            "end_time",
-            "type",
-            "cost",
-            "status",
-        ]
-    }
+    update_fields = clean_event_fields(v.json_body())
 
     if not update_fields:
         return jsonify({"error": "No update fields provided"}), 400

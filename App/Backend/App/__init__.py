@@ -1,6 +1,5 @@
 import os
 
-from amadeus import Client
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
 from flask_bcrypt import Bcrypt
@@ -45,28 +44,30 @@ def create_app():
         secret_key = "dev-only-insecure-secret-key"  # local/dev/test fallback only
     app.secret_key = secret_key
 
-    app.config["SESSION_COOKIE_SAMESITE"] = "None"
-    app.config["SESSION_COOKIE_SECURE"] = (
-        False  # Use True in production, False for local dev
-    )
-    app.config["SESSION_TYPE"] = "filesystem"  # This stores sessions on disk
-    app.config["SESSION_PERMANENT"] = False
-    app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")  # add to .env
+    # Proxy awareness, cookie flags, body size limit and security headers.
+    from .security import init_security
+    from .validation import register_error_handler
 
-    try:
-        app.amadeus = Client(
-            client_id=os.getenv("AMADEUS_CLIENT_ID"),
-            client_secret=os.getenv("AMADEUS_CLIENT_SECRET"),
-        )
-    except Exception as e:
-        print(f"Failed to initialize Amadeus client: {e}")
-        app.amadeus = None
+    init_security(app)
+    register_error_handler(app)
+
+    # Falls back to SECRET_KEY (which is required in production) when unset,
+    # rather than flask-jwt-extended refusing to sign anything.
+    app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY") or secret_key
+    # Rate limits live in process memory (one gunicorn worker); point
+    # RATELIMIT_STORAGE_URI at Redis if the app ever runs more workers.
+    app.config.setdefault(
+        "RATELIMIT_STORAGE_URI", os.getenv("RATELIMIT_STORAGE_URI", "memory://")
+    )
+    app.config["RATELIMIT_HEADERS_ENABLED"] = True
 
     # Explicit CORS allowlist — "*" combined with supports_credentials=True
     # let any site make authenticated requests against this API.
-    allowed_origins = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
+    # The Vite dev server origins are only allowed outside production.
+    from .security import is_production
+
+    dev_origins = [] if is_production() else ["http://localhost:5173", "http://127.0.0.1:5173"]
+    allowed_origins = dev_origins + [
         os.getenv("FRONTEND_URL"),
         os.getenv("RENDER_EXTERNAL_URL"),
     ]
@@ -83,14 +84,18 @@ def create_app():
 
     limiter.init_app(app)
 
+    socket_debug = os.getenv("SOCKETIO_DEBUG") == "1"
     # Initialize SocketIO with the Flask app here with proper configuration
     socketio.init_app(
         app,
         # Same allowlist as HTTP CORS, so FRONTEND_URL works for sockets too.
         cors_allowed_origins=allowed_origins,
         async_mode="threading",  # Specify async mode
-        logger=True,  # Enable logging for debugging
-        engineio_logger=True,  # Enable engine.io logging
+        # Verbose Socket.IO logs print every packet, chat text included, so
+        # they're opt-in (SOCKETIO_DEBUG=1) rather than on in production.
+        logger=socket_debug,
+        engineio_logger=socket_debug,
+        max_http_buffer_size=64 * 1024,  # chat messages are capped far below this
         transports=["polling", "websocket"],  # Support both transports
         allow_upgrades=True,
         ping_timeout=60,
@@ -119,9 +124,9 @@ def create_app():
     from .routes import sockets  # noqa: F401  (registers the /chat handlers)
     from .routes.ai import ai_bp
     from .routes.auth import auth_bp
-    from .routes.booking import booking_bp
     from .routes.events import events_bp
     from .routes.group import group_bp
+    from .routes.travel import travel_bp
     from .routes.trips import trips_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
@@ -129,7 +134,7 @@ def create_app():
     app.register_blueprint(group_bp, url_prefix="/api/trips")
     app.register_blueprint(events_bp, url_prefix="/api/events")
     app.register_blueprint(ai_bp, url_prefix="/api/ai")
-    app.register_blueprint(booking_bp, url_prefix="/api/booking")
+    app.register_blueprint(travel_bp, url_prefix="/api/travel")
 
     # Debug event handlers (optional, for troubleshooting). Logged at
     # debug level instead of printed — socketio's own logger/engineio_logger

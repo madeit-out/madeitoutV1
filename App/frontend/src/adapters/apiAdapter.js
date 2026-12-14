@@ -299,3 +299,28 @@ export const GroupAPI = {
   // Records that `from` paid `to` back.
   settle: async (tripId, payment) => (await api.post(`/trips/${tripId}/settle`, payment)).data,
 };
+
+// -------------------------
+// Travel API (flights + hotels)
+// -------------------------
+// Provider keys (Duffel, LiteAPI) live on the backend. Without them the
+// backend answers with labelled demo results.
+export const TravelAPI = {
+  status: async () => {
+    const res = await api.get("/travel/status");
+    return res.data;
+  },
+  searchFlights: async (params) => {
+    const res = await api.get("/travel/flights", { params });
+    return res.data;
+  },
+  searchHotels: async (params) => {
+    const res = await api.get("/travel/hotels", { params });
+    return res.data;
+  },
+  // Saves a flight or hotel result into a trip's itinerary as events.
+  addToTrip: async (tripId, kind, item, source) => {
+    const res = await api.post(`/travel/trips/${tripId}/add`, { kind, item, source });
+    return res.data;
+  },
+};

@@ -314,6 +314,9 @@ export default function Itinerary() {
             <Plus className="h-4 w-4" /> Add event
           </Button>
           {sharedActions}
+          <Button variant="secondary" to={`/travel?trip=${tripId}`}>
+            <Plane className="h-4 w-4" /> Flights & hotels
+          </Button>
         </div>
 
         <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
