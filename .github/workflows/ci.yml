@@ -29,6 +29,25 @@ jobs:
           src: App/Backend
           args: check --output-format=github
 
+  dependency-audit:
+    name: Dependency audit (pip-audit, npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Audit Python packages (known vulnerabilities)
+        run: |
+          pip install pip-audit
+          pip-audit --requirement App/Backend/requirements.txt --progress-spinner off
+      - name: Audit npm packages (high and critical)
+        working-directory: App/frontend
+        run: npm audit --audit-level=high
+
   backend-unit:
     name: Backend unit tests
     runs-on: ubuntu-latest
