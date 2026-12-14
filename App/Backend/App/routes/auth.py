@@ -107,6 +107,26 @@ def login():
     return jsonify({"access_token": access_token, "user": user.to_dict()}), 200
 
 
+@auth_bp.route("/demo", methods=["POST"])
+@limiter.limit("5 per minute; 30 per hour")
+def demo_login():
+    """Start a guest session with a private, pre-filled demo account."""
+    from ..demo import cleanup_expired_demos, create_demo_account
+
+    db = current_app.db
+    bcrypt = current_app.extensions["bcrypt"]
+
+    cleanup_expired_demos(db)
+    # Demo users never sign in with a password, so store a hash of a random one.
+    unusable_hash = bcrypt.generate_password_hash(secrets.token_urlsafe(32)).decode(
+        "utf-8"
+    )
+    user_doc = create_demo_account(db, unusable_hash)
+    user = User.from_dict(user_doc)
+    access_token = create_access_token(identity=str(user._id))
+    return jsonify({"access_token": access_token, "user": user.to_dict()}), 201
+
+
 @auth_bp.route("/me", methods=["GET"])
 @jwt_required()
 def get_current_user():
