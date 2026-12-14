@@ -12,7 +12,6 @@ from urllib.parse import urlparse
 
 from flask import jsonify, request
 
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 USERNAME_RE = re.compile(r"^[\w.\- ]+$")
 
 MAX_EMAIL = 254
@@ -69,12 +68,21 @@ def text(value, field, max_len, required=False, allow_empty=True):
     return value
 
 
+def _looks_like_email(value):
+    """name@domain.tld, checked without a backtracking regex (no ReDoS)."""
+    if any(ch.isspace() for ch in value) or value.count("@") != 1:
+        return False
+    local, domain = value.split("@")
+    labels = domain.split(".")
+    return bool(local) and len(labels) >= 2 and all(labels)
+
+
 def email(value, field="email", required=True):
     value = text(value, field, MAX_EMAIL, required=required)
     if value is None:
         return None
     value = value.lower()
-    if not EMAIL_RE.match(value):
+    if not _looks_like_email(value):
         raise ValidationError(f"'{field}' must be a valid email address")
     return value
 
