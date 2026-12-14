@@ -86,11 +86,8 @@ def create_app():
     # Initialize SocketIO with the Flask app here with proper configuration
     socketio.init_app(
         app,
-        cors_allowed_origins=[
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            os.getenv("RENDER_EXTERNAL_URL"),
-        ],
+        # Same allowlist as HTTP CORS, so FRONTEND_URL works for sockets too.
+        cors_allowed_origins=allowed_origins,
         async_mode="threading",  # Specify async mode
         logger=True,  # Enable logging for debugging
         engineio_logger=True,  # Enable engine.io logging

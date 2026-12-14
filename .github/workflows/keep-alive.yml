@@ -1,0 +1,40 @@
+name: Keep alive
+
+# Render's free plan sleeps a web service after 15 minutes without traffic,
+# so the next visitor waits about a minute for it to wake. Pinging the health
+# endpoint every 10 minutes keeps it awake.
+#
+# Notes:
+# - GitHub may run scheduled jobs late (often 5 to 15 minutes at busy times),
+#   so an occasional cold start can still slip through.
+# - GitHub turns off schedules in a public repo after 60 days with no commits.
+#   If that happens, re-enable it on the Actions tab.
+# - One always-on free service uses about 744 of Render's 750 free instance
+#   hours a month, so keep other free services on this account asleep.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Ping /api/health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the live site
+        run: |
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 90 \
+              https://madeitoutv1.onrender.com/api/health || echo 000)
+            echo "Attempt $attempt: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "::warning::Site did not report healthy after 3 attempts (last HTTP $code)."

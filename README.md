@@ -259,8 +259,11 @@ Every pull request and every push to `main` runs the [CI workflow](.github/workf
 | Backend unit tests | `pytest` with an in-memory MongoDB (mongomock), with coverage |
 | Backend integration tests | Full API flows against a real **MongoDB 7** service container: sign-up and login, guest demo, trips and invites, itinerary events, and Socket.IO trip chat |
 | Frontend | ESLint, Vitest component tests, and the production Vite build |
+| End-to-end | Playwright drives real Chromium (desktop and mobile) against the built app, gunicorn and MongoDB: landing page, guest demo, dashboard, itinerary, adding events, live chat, sign-up, trip creation and sign-in |
 
 When CI passes on `main`, the [Deploy workflow](.github/workflows/deploy.yml) triggers a Render deploy of that exact commit, waits until `/api/health` reports the new commit, then smoke tests the live site (health, home page, demo login, trips).
+
+A scheduled [Keep alive](.github/workflows/keep-alive.yml) workflow pings `/api/health` every 10 minutes so the free Render instance doesn't sleep between visitors.
 
 Run the tests locally:
 
@@ -274,6 +277,10 @@ TEST_MONGO_URI=mongodb://localhost:27017 pytest -m integration
 
 # Frontend
 cd App/frontend && npm run lint && npm test && npm run build
+
+# End-to-end (needs MongoDB and the backend's Python packages)
+cd App/frontend && npx playwright install chromium
+VITE_API_URL=/api npm run build && npm run test:e2e
 ```
 
 ---
