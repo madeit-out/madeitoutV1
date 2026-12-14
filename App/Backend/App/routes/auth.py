@@ -4,10 +4,11 @@ import time
 
 import requests  # <-- FIX: Add this import
 from bson import ObjectId
-from flask import Blueprint, current_app, jsonify, redirect, request
+from flask import Blueprint, current_app, jsonify, redirect, request, session
 from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_required
 
 from .. import limiter
+from .. import validation as v
 from ..models.user import User
 
 auth_bp = Blueprint("auth", __name__)
@@ -39,16 +40,21 @@ def _consume_oauth_exchange_code(code):
 
 
 @auth_bp.route("/register", methods=["POST"])
-@limiter.limit("10 per minute")
+@limiter.limit("10 per minute; 50 per hour")
 def register():
     db = current_app.db
     bcrypt = current_app.extensions["bcrypt"]
     data = request.get_json(silent=True)
 
-    if not data or not all(k in data for k in ("username", "email", "password")):
+    if not isinstance(data, dict) or not all(
+        data.get(k) for k in ("username", "email", "password")
+    ):
         return jsonify({"error": "Missing required fields"}), 400
 
-    if len(data["password"]) < MIN_PASSWORD_LENGTH:
+    username = v.username(data["username"])
+    email = v.email(data["email"])
+    password = v.password(data["password"])
+    if len(password) < MIN_PASSWORD_LENGTH:
         return (
             jsonify(
                 {
@@ -58,12 +64,11 @@ def register():
             400,
         )
 
-    email = data["email"].lower().strip()
     if db.users.find_one({"email": email}):
         return jsonify({"error": "Email already exists"}), 409
 
-    hashed_pw = bcrypt.generate_password_hash(data["password"]).decode("utf-8")
-    new_user = User(username=data["username"], email=email, password=hashed_pw)
+    hashed_pw = bcrypt.generate_password_hash(password).decode("utf-8")
+    new_user = User(username=username, email=email, password=hashed_pw)
 
     db.users.insert_one(new_user.to_mongo_dict())
 
@@ -82,24 +87,32 @@ def register():
 
 
 @auth_bp.route("/login", methods=["POST"])
-@limiter.limit("10 per minute")
+@limiter.limit("10 per minute; 100 per hour")
 def login():
     db = current_app.db
     bcrypt = current_app.extensions["bcrypt"]
     data = request.get_json(silent=True)
 
-    if not data or not data.get("email") or not data.get("password"):
+    if not isinstance(data, dict) or not data.get("email") or not data.get("password"):
         return jsonify({"error": "Email and password are required"}), 400
 
-    email = data["email"].lower().strip()
-    password = data["password"].strip()
+    # Strings only: a JSON object here ({"$ne": null}) would be a NoSQL
+    # injection into the user lookup.
+    email = v.text(data["email"], "email", v.MAX_EMAIL, required=True).lower()
+    password = v.password(data["password"])
 
     user_data = db.users.find_one({"email": email})
-    if not user_data:
+    if not user_data or not user_data.get("password"):
+        # No account, or a Google-only account with no password to check.
         return jsonify({"error": "Invalid email or password"}), 401
 
     user = User.from_dict(user_data)
-    if not bcrypt.check_password_hash(user.password, password):
+    # Passwords are stored as typed. Older logins stripped spaces, so accept
+    # the stripped form too rather than lock anyone out.
+    if not bcrypt.check_password_hash(user.password, password) and not (
+        password.strip() != password
+        and bcrypt.check_password_hash(user.password, password.strip())
+    ):
         return jsonify({"error": "Invalid email or password"}), 401
 
     access_token = create_access_token(identity=str(user._id))
@@ -145,7 +158,7 @@ def get_current_user():
 
     for trip in pending_invites:
         # **FIX: Add a safety check for the trip owner**
-        inviter_user = db.users.find_one({"_id": trip.get("owner")}, {"username": 1})
+        inviter_user = db.users.find_one({"_id": trip.get("created_by")}, {"username": 1})
         inviter_username = (
             inviter_user.get("username") if inviter_user else "Unknown User"
         )
@@ -164,12 +177,20 @@ def get_current_user():
 
 @auth_bp.route("/me", methods=["PUT"])
 @jwt_required()
+@limiter.limit("30 per minute")
 def update_current_user():
     db = current_app.db
     user_id = get_jwt_identity()
-    data = request.get_json()
-    allowed_fields = ["username", "bio", "profile_picture_url"]
-    update_fields = {k: v for k, v in data.items() if k in allowed_fields}
+    data = v.json_body()
+    cleaners = {
+        "username": lambda value: v.username(value, required=False),
+        "bio": lambda value: v.text(value, "bio", 500),
+        "profile_picture_url": lambda value: v.url(value, "profile_picture_url"),
+    }
+    update_fields = {
+        key: clean(data[key]) for key, clean in cleaners.items() if key in data
+    }
+    update_fields = {k: val for k, val in update_fields.items() if val is not None}
     if not update_fields:
         return jsonify({"error": "No fields to update provided"}), 400
     if "username" in update_fields:
@@ -196,7 +217,7 @@ def _get_google_provider_cfg():
     if time.time() < _google_provider_cfg_cache["expires_at"]:
         return _google_provider_cfg_cache["value"]
 
-    google_provider_cfg = requests.get(current_app.google_discovery_url).json()
+    google_provider_cfg = requests.get(current_app.google_discovery_url, timeout=10).json()
     _google_provider_cfg_cache["value"] = google_provider_cfg
     _google_provider_cfg_cache["expires_at"] = (
         time.time() + _GOOGLE_DISCOVERY_CACHE_TTL_SECONDS
@@ -209,10 +230,15 @@ def _get_google_provider_cfg():
 def google_login():
     google_provider_cfg = _get_google_provider_cfg()
     authorization_endpoint = google_provider_cfg["authorization_endpoint"]
+    # OAuth "state" ties the callback to this browser, so an attacker can't
+    # log a victim into the attacker's account (login CSRF).
+    state = secrets.token_urlsafe(32)
+    session["oauth_state"] = state
     request_uri = current_app.google_oauth_client.prepare_request_uri(
         authorization_endpoint,
         redirect_uri=request.base_url + "/callback",
         scope=["openid", "email", "profile"],
+        state=state,
     )
     return redirect(request_uri)
 
@@ -220,7 +246,13 @@ def google_login():
 @auth_bp.route("/google_login/callback")
 def google_login_callback():
     db = current_app.db
+    expected_state = session.pop("oauth_state", None)
+    state = request.args.get("state")
+    if not expected_state or not state or not secrets.compare_digest(state, expected_state):
+        return jsonify({"error": "Invalid or expired sign-in attempt. Please try again."}), 400
     code = request.args.get("code")
+    if not code:
+        return jsonify({"error": "Failed to authenticate with Google"}), 400
     google_provider_cfg = _get_google_provider_cfg()
     token_endpoint = google_provider_cfg["token_endpoint"]
     token_response = current_app.google_oauth_client.prepare_token_request(
@@ -234,14 +266,15 @@ def google_login_callback():
         headers=token_response[1],
         data=token_response[2],
         auth=(
-            current_app.config["GOOGLE_CLIENT_ID"],
-            current_app.config["GOOGLE_CLIENT_SECRET"],
+            os.environ.get("GOOGLE_CLIENT_ID"),
+            os.environ.get("GOOGLE_CLIENT_SECRET"),
         ),
+        timeout=10,
     )
     current_app.google_oauth_client.parse_request_body_response(token_response.text)
     userinfo_endpoint = google_provider_cfg["userinfo_endpoint"]
     uri, headers, body = current_app.google_oauth_client.add_token(userinfo_endpoint)
-    userinfo_response = requests.get(uri, headers=headers).json()
+    userinfo_response = requests.get(uri, headers=headers, timeout=10).json()
     if userinfo_response.get("email_verified"):
         email = userinfo_response["email"]
         username = userinfo_response.get("given_name", email.split("@")[0])
@@ -268,8 +301,8 @@ def exchange_oauth_code():
     """Trade a one-time OAuth redirect code for a real access token."""
     db = current_app.db
     data = request.get_json(silent=True)
-    code = (data or {}).get("code")
-    if not code:
+    code = data.get("code") if isinstance(data, dict) else None
+    if not isinstance(code, str) or not code:
         return jsonify({"error": "Missing code"}), 400
 
     user_id = _consume_oauth_exchange_code(code)

@@ -1,10 +1,11 @@
 from datetime import datetime
 
 from bson import ObjectId, errors
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify
 from flask_jwt_extended import get_jwt_identity, jwt_required
 
-from .. import geocode
+from .. import geocode, limiter
+from .. import validation as v
 from ..models.trip import Trip
 
 trips_bp = Blueprint("trips", __name__)
@@ -19,7 +20,28 @@ def get_user_object_id():
         return None
 
 
-# In app/routes/trips.py
+def _invite_emails(value):
+    """memberEmails from the create-trip form: a list of email strings."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise v.ValidationError("'memberEmails' must be a list of email addresses")
+    if len(value) > v.MAX_INVITES:
+        raise v.ValidationError(f"You can invite at most {v.MAX_INVITES} people at once")
+    return [v.email(item, "memberEmails") for item in value if item]
+
+
+# Fields a trip owner can change, each with its validator.
+TRIP_FIELDS = {
+    "title": lambda val: v.text(val, "title", v.MAX_TITLE, allow_empty=False),
+    "destination": lambda val: v.text(val, "destination", v.MAX_SHORT_TEXT, allow_empty=False),
+    "arrival": lambda val: v.iso_datetime(val, "arrival"),
+    "departure": lambda val: v.iso_datetime(val, "departure"),
+    "description": lambda val: v.text(val, "description", v.MAX_LONG_TEXT),
+    "budget": lambda val: v.number(val, "budget"),
+    "is_public": lambda val: v.boolean(val, "is_public"),
+    "cover_image_url": lambda val: v.url(val, "cover_image_url"),
+}
 
 
 def enhance_trip_data(db, trip_doc):
@@ -92,16 +114,16 @@ def create_trip():
     if not user_id:
         return jsonify({"error": "Unauthorized"}), 401
 
-    data = request.get_json()
-    title = data.get("title")
-    destination = data.get("destination")
-    arrival = data.get("arrival")
-    departure = data.get("departure")
-    description = data.get("description", "")
-    member_emails = data.get("memberEmails", [])
-    is_public = data.get("is_public", False)
-    cover_image_url = data.get("cover_image_url", "")
-    budget = data.get("budget")
+    data = v.json_body()
+    title = v.text(data.get("title"), "title", v.MAX_TITLE)
+    destination = v.text(data.get("destination"), "destination", v.MAX_SHORT_TEXT)
+    arrival = v.text(data.get("arrival"), "arrival", 40)
+    departure = v.text(data.get("departure"), "departure", 40)
+    description = v.text(data.get("description"), "description", v.MAX_LONG_TEXT) or ""
+    member_emails = _invite_emails(data.get("memberEmails"))
+    is_public = bool(v.boolean(data.get("is_public"), "is_public"))
+    cover_image_url = v.url(data.get("cover_image_url"), "cover_image_url") or ""
+    budget = v.number(data.get("budget"), "budget")
 
     if not all([title, destination, arrival, departure]):
         return (
@@ -119,13 +141,14 @@ def create_trip():
     except ValueError:
         return jsonify({"error": "Invalid date format. Use YYYY-MM-DD."}), 400
 
+    # People named at creation get an invite to accept, the same as the
+    # invite endpoints, instead of being added to someone's trip unasked.
     invited_user_ids = []
     for email in member_emails:
-        user_to_invite = db.users.find_one({"email": email.strip().lower()})
-        if user_to_invite:
+        user_to_invite = db.users.find_one({"email": email})
+        if user_to_invite and user_to_invite["_id"] != user_id:
             invited_user_ids.append(user_to_invite["_id"])
-
-    initial_members = [user_id]
+    invited_user_ids = list(dict.fromkeys(invited_user_ids))
 
     new_trip = Trip(
         title=title,
@@ -134,14 +157,16 @@ def create_trip():
         departure=departure,
         destination=destination,
         description=description,
-        members=list(set(initial_members + invited_user_ids)),
+        members=[user_id],
         member_emails=member_emails,
         is_public=is_public,
         cover_image_url=cover_image_url,
         budget=budget,
     )
 
-    result = db.trips.insert_one(new_trip.to_dict())
+    trip_doc = new_trip.to_dict()
+    trip_doc["pending_invitations"] = invited_user_ids
+    result = db.trips.insert_one(trip_doc)
     new_trip._id = result.inserted_id
 
     for invited_id in invited_user_ids:
@@ -211,7 +236,11 @@ def accept_trip_invite(trip_id):
         return jsonify({"error": "No pending invite for this trip"}), 403
 
     db.trips.update_one(
-        {"_id": trip_obj_id}, {"$addToSet": {"members": current_user_id}}
+        {"_id": trip_obj_id},
+        {
+            "$addToSet": {"members": current_user_id},
+            "$pull": {"pending_invitations": current_user_id},
+        },
     )
 
     db.users.update_one(
@@ -349,20 +378,12 @@ def update_trip(trip_id):
     if trip_to_update.get("created_by") != user_id:
         return jsonify({"error": "You are not authorized to edit this trip"}), 403
 
-    data = request.get_json()
-
-    # --- FIX: Add the new fields to the whitelist ---
-    allowed_fields = [
-        "title",
-        "destination",
-        "arrival",
-        "departure",
-        "description",
-        "budget",
-        "is_public",
-        "cover_image_url",
-    ]
-    update_fields = {k: v for k, v in data.items() if k in allowed_fields}
+    data = v.json_body()
+    update_fields = {key: clean(data[key]) for key, clean in TRIP_FIELDS.items() if key in data}
+    # Dates are compared as strings on the dashboard, so never store a null.
+    for key in ("arrival", "departure", "title", "destination"):
+        if key in update_fields and not update_fields[key]:
+            raise v.ValidationError(f"'{key}' can't be empty")
 
     if not update_fields:
         return jsonify({"error": "No update fields provided"}), 400
@@ -459,6 +480,7 @@ def delete_trip(trip_id):
 
 @trips_bp.route("/<trip_id>/invite", methods=["POST"])
 @jwt_required()
+@limiter.limit("20 per minute; 200 per day")
 def invite_user_by_email(trip_id):
     """
     Invites a user to a trip by their email address.
@@ -478,13 +500,13 @@ def invite_user_by_email(trip_id):
     if not trip:
         return jsonify({"error": "Trip not found or you are not a member"}), 404
 
-    data = request.get_json()
-    email_to_invite = data.get("email")
-    if not email_to_invite:
+    data = v.json_body()
+    if not data.get("email"):
         return jsonify({"error": "Email of user to invite is required"}), 400
+    email_to_invite = v.email(data.get("email"))
 
     # Find the user to be invited by email
-    user_to_invite = db.users.find_one({"email": email_to_invite.lower().strip()})
+    user_to_invite = db.users.find_one({"email": email_to_invite})
     if not user_to_invite:
         return jsonify({"error": f"User with email '{email_to_invite}' not found"}), 404
 
@@ -520,6 +542,7 @@ def invite_user_by_email(trip_id):
 
 @trips_bp.route("/<trip_id>/invite_by_username", methods=["POST"])
 @jwt_required()
+@limiter.limit("20 per minute; 200 per day")
 def invite_user_by_username(trip_id):
     """
     Invites a user to a trip by their username.
@@ -539,13 +562,13 @@ def invite_user_by_username(trip_id):
     if not trip:
         return jsonify({"error": "Trip not found or you are not a member"}), 404
 
-    data = request.get_json()
-    username_to_invite = data.get("username")
-    if not username_to_invite:
+    data = v.json_body()
+    if not data.get("username"):
         return jsonify({"error": "Username of user to invite is required"}), 400
+    username_to_invite = v.text(data.get("username"), "username", v.MAX_USERNAME, required=True)
 
     # Find the user to be invited by username
-    user_to_invite = db.users.find_one({"username": username_to_invite.strip()})
+    user_to_invite = db.users.find_one({"username": username_to_invite})
     if not user_to_invite:
         return jsonify({"error": f"User '{username_to_invite}' not found."}), 404
 

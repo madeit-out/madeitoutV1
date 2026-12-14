@@ -55,7 +55,9 @@ class TripChatNamespace(Namespace):
         if not trip:
             return self._error("You're not a member of this trip.")
 
-        join_room(trip_id)
+        # Use the canonical id as the room name, so differently written ids
+        # for the same trip can't split or spoof rooms.
+        join_room(str(trip["_id"]))
         docs = (
             current_app.db[TripChatMessage.collection]
             .find({"tripId": trip["_id"]})
@@ -86,7 +88,7 @@ class TripChatNamespace(Namespace):
             text=text,
         )
         current_app.db[TripChatMessage.collection].insert_one(message.to_dict())
-        self.emit("chat message", message.to_json(), room=trip_id)
+        self.emit("chat message", message.to_json(), room=str(trip["_id"]))
 
 
 socketio.on_namespace(TripChatNamespace("/chat"))
