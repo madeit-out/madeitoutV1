@@ -83,7 +83,7 @@ function SignIn() {
       <h1 className="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h1>
       <p className="mt-2 text-sm text-slate-600">
         New here?{" "}
-        <Link to="/signup" className="font-semibold text-brand-600 hover:text-brand-700">
+        <Link to="/signup" className="font-semibold text-accent hover:text-accent-strong">
           Create an account
         </Link>
       </p>
@@ -114,7 +114,7 @@ function SignIn() {
               <button
                 type="button"
                 onClick={togglePasswordVisibility}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-slate-500 hover:text-slate-700"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -133,12 +133,12 @@ function SignIn() {
         </Button>
       </form>
 
-        <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-slate-400">
+        <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-slate-500">
           <span className="h-px flex-1 bg-slate-200" /> or <span className="h-px flex-1 bg-slate-200" />
         </div>
 
         <Button variant="secondary" size="lg" className="w-full" onClick={startDemo} disabled={starting}>
-          <Sparkles className="h-4 w-4 text-brand-600" />
+          <Sparkles className="h-4 w-4 text-accent" />
           {starting ? "Setting up your demo…" : "Explore the demo instead"}
         </Button>
         {demoError && <p className="mt-2 text-center text-sm text-red-600">{demoError}</p>}

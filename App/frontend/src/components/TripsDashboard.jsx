@@ -34,21 +34,21 @@ function statusFor(trip, today) {
   const d = parseDay(trip.departure);
   if (a > today) {
     const days = Math.round((a - today) / DAY_MS);
-    return { group: "upcoming", label: days === 1 ? "Tomorrow" : `In ${days} days`, tone: "bg-white/90 text-slate-800" };
+    return { group: "upcoming", label: days === 1 ? "Tomorrow" : `In ${days} days`, tone: "bg-white/90 text-ink" };
   }
-  if (d < today) return { group: "past", label: "Completed", tone: "bg-slate-900/60 text-white" };
-  return { group: "active", label: "Happening now", tone: "bg-emerald-500 text-white" };
+  if (d < today) return { group: "past", label: "Completed", tone: "bg-ink/60 text-white" };
+  return { group: "active", label: "Happening now", tone: "bg-emerald-300 text-emerald-950" };
 }
 
 function TripCard({ trip, status, canEdit, onEdit }) {
   const members = (trip.members_info || []).map((m) => m.username);
   return (
-    <li className="group relative flex flex-col overflow-hidden rounded-xl bg-white shadow-card ring-1 ring-slate-200 transition hover:shadow-pop hover:ring-slate-300">
+    <li className="group relative flex flex-col overflow-hidden rounded-xl bg-surface shadow-card ring-1 ring-slate-200 transition hover:shadow-pop hover:ring-slate-300">
       <div className={`relative h-36 ${trip.cover_image_url ? "bg-slate-200" : coverGradient(trip.destination || trip.title)}`}>
         {trip.cover_image_url ? (
           <img src={trip.cover_image_url} alt="" className="h-full w-full object-cover" />
         ) : (
-          <span className="absolute bottom-3 left-4 text-3xl font-bold tracking-tight text-white/90 drop-shadow-sm">
+          <span aria-hidden="true" className="absolute bottom-3 left-4 text-3xl font-bold tracking-tight text-white/90 drop-shadow-sm">
             {cityName(trip.destination) || trip.title}
           </span>
         )}
@@ -129,7 +129,7 @@ function SkeletonGrid() {
   return (
     <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading trips">
       {[0, 1, 2].map((i) => (
-        <li key={i} className="h-72 animate-pulse rounded-xl bg-white ring-1 ring-slate-200">
+        <li key={i} className="h-72 animate-pulse rounded-xl bg-surface ring-1 ring-slate-200">
           <div className="h-36 rounded-t-xl bg-slate-200" />
           <div className="space-y-3 p-4">
             <div className="h-4 w-2/3 rounded bg-slate-200" />
@@ -161,7 +161,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <main id="main" tabIndex={-1} className="focus:outline-none mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -189,8 +189,8 @@ export default function Dashboard() {
         {loading ? (
           <SkeletonGrid />
         ) : trips.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+          <div className="mt-10 flex flex-col items-center rounded-2xl border-2 border-dashed border-slate-300 bg-surface px-6 py-16 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-accent">
               <Plane className="h-6 w-6" />
             </span>
             <h2 className="mt-4 text-lg font-semibold text-slate-900">No trips yet</h2>

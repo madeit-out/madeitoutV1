@@ -172,8 +172,14 @@ export default function CreateTrip() {
       {children}
     </label>
   );
-  const FieldError = ({ children }) =>
-    children ? <p className="mt-1.5 text-sm text-red-600">{children}</p> : null;
+  const FieldError = ({ id, children }) =>
+    children ? (
+      <p id={id} className="mt-1.5 text-sm text-red-600">
+        {children}
+      </p>
+    ) : null;
+  const errorProps = (key) =>
+    manualErrors[key] ? { "aria-invalid": true, "aria-describedby": `trip-${key}-error` } : {};
   const IconInput = ({ icon: Icon, children }) => (
     <div className="relative">
       <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -194,10 +200,11 @@ export default function CreateTrip() {
                 name="title"
                 value={manualFormData.title}
                 onChange={handleManualInputChange}
-                className={fieldClass(manualErrors.title)}
+                {...errorProps("title")}
+                    className={fieldClass(manualErrors.title)}
                 placeholder="e.g., Summer in Paris"
               />
-              <FieldError>{manualErrors.title}</FieldError>
+              <FieldError id="trip-title-error">{manualErrors.title}</FieldError>
             </div>
             <div>
               <Label htmlFor="trip-destination">Destination</Label>
@@ -210,12 +217,13 @@ export default function CreateTrip() {
                     name="destination"
                     value={manualFormData.destination}
                     onChange={handleManualInputChange}
+                    {...errorProps("destination")}
                     className={`${fieldClass(manualErrors.destination)} pl-9`}
                     placeholder="e.g., Paris, France"
                   />
                 ),
               })}
-              <FieldError>{manualErrors.destination}</FieldError>
+              <FieldError id="trip-destination-error">{manualErrors.destination}</FieldError>
             </div>
           </div>
         );
@@ -246,12 +254,13 @@ export default function CreateTrip() {
                     name="memberUsernames"
                     value={manualFormData.memberUsernames}
                     onChange={handleManualInputChange}
+                    {...errorProps("memberUsernames")}
                     className={`${fieldClass(manualErrors.memberUsernames)} pl-9`}
                     placeholder="username1, username2"
                   />
                 ),
               })}
-              <FieldError>{manualErrors.memberUsernames}</FieldError>
+              <FieldError id="trip-memberUsernames-error">{manualErrors.memberUsernames}</FieldError>
               <p className="mt-1.5 text-xs text-slate-500">Separate usernames with commas. You can also invite people later.</p>
             </div>
             <div>
@@ -265,12 +274,13 @@ export default function CreateTrip() {
                     name="budget"
                     value={manualFormData.budget}
                     onChange={handleManualInputChange}
+                    {...errorProps("budget")}
                     className={`${fieldClass(manualErrors.budget)} pl-9`}
                     placeholder="1500"
                   />
                 ),
               })}
-              <FieldError>{manualErrors.budget}</FieldError>
+              <FieldError id="trip-budget-error">{manualErrors.budget}</FieldError>
             </div>
           </div>
         );
@@ -296,7 +306,7 @@ export default function CreateTrip() {
     ) : null;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+    <main id="main" tabIndex={-1} className="focus:outline-none mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       <Link to="/dashboard" className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-900">
         <ArrowLeft className="h-4 w-4" /> All trips
       </Link>
@@ -308,7 +318,7 @@ export default function CreateTrip() {
           <li key={label} className="flex items-center gap-2">
             <span
               className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
-                i < stage ? "bg-teal-600 text-white" : i === stage ? "bg-slate-900 text-white" : "bg-slate-200 text-slate-500"
+                i < stage ? "bg-teal-600 text-white" : i === stage ? "bg-ink text-white dark:bg-brand-600" : "bg-slate-200 text-slate-500"
               }`}
               aria-current={i === stage ? "step" : undefined}
             >
@@ -320,7 +330,7 @@ export default function CreateTrip() {
         ))}
       </ol>
 
-      <div className="mt-6 rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200 sm:p-8">
+      <div className="mt-6 rounded-2xl bg-surface p-6 shadow-card ring-1 ring-slate-200 sm:p-8">
         {!datesEntered && (
           <section>
             <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
@@ -376,7 +386,7 @@ export default function CreateTrip() {
                   className="group flex flex-col items-start rounded-xl p-5 text-left ring-1 ring-slate-200 transition hover:bg-slate-50 hover:ring-brand-400"
                 >
                   <span className="flex w-full items-center justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-accent">
                       <Icon className="h-5 w-5" />
                     </span>
                     {tag && <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-700">{tag}</span>}

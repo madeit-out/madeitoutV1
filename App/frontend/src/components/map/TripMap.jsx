@@ -5,10 +5,11 @@ import { format, parseISO } from "date-fns";
 import { MapPinOff } from "lucide-react";
 import { TripAPI } from "../../adapters/apiAdapter";
 import { boundsOf, groupStopsByDay } from "./mapData";
+import { useTheme } from "../../context/ThemeContext";
 
-// CARTO's light basemap over OpenStreetMap data: free, keyless, and quiet
-// enough that the trip's own pins and routes stand out.
-const TILE_URL = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+// CARTO's basemaps over OpenStreetMap data: free, keyless, and quiet
+// enough that the trip's own pins and routes stand out. Dark mode gets the dark set.
+const tileUrl = (dark) => `https://{s}.basemaps.cartocdn.com/${dark ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png`;
 const ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
@@ -47,6 +48,10 @@ export default function TripMap({ tripId, arrival, refreshKey }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
+  const tilesRef = useRef(null);
+  const dark = useTheme()?.resolved === "dark";
+  const darkRef = useRef(dark);
+  darkRef.current = dark;
 
   // Load stops. The server looks up a few new places per request, so keep
   // asking while some are still pending.
@@ -91,7 +96,7 @@ export default function TripMap({ tripId, arrival, refreshKey }) {
       zoomSnap: 0.5,
       attributionControl: true,
     });
-    L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19, subdomains: "abcd" }).addTo(map);
+    tilesRef.current = L.tileLayer(tileUrl(darkRef.current), { attribution: ATTRIBUTION, maxZoom: 19, subdomains: "abcd" }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     map.setView([20, 0], 2);
@@ -100,6 +105,11 @@ export default function TripMap({ tripId, arrival, refreshKey }) {
       mapRef.current = null;
     };
   }, []);
+
+  // Follow the theme without rebuilding the map.
+  useEffect(() => {
+    tilesRef.current?.setUrl(tileUrl(dark));
+  }, [dark]);
 
   // Draw pins and routes for the selected day(s).
   useEffect(() => {
@@ -140,7 +150,7 @@ export default function TripMap({ tripId, arrival, refreshKey }) {
   const pending = data?.pending || 0;
 
   return (
-    <section aria-labelledby="trip-map-title" className="mt-6 overflow-hidden rounded-xl bg-white shadow-card ring-1 ring-slate-200">
+    <section aria-labelledby="trip-map-title" className="mt-6 overflow-hidden rounded-xl bg-surface shadow-card ring-1 ring-slate-200">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
         <h2 id="trip-map-title" className="text-sm font-semibold text-slate-900">
           Trip map
@@ -172,8 +182,8 @@ export default function TripMap({ tripId, arrival, refreshKey }) {
         />
         {data && placed === 0 && (
           <div className="pointer-events-none absolute inset-0 z-[500] flex items-center justify-center p-6">
-            <p className="flex items-center gap-2 rounded-lg bg-white/95 px-4 py-3 text-sm text-slate-600 shadow-card ring-1 ring-slate-200">
-              <MapPinOff className="h-4 w-4 text-slate-400" />
+            <p className="flex items-center gap-2 rounded-lg bg-surface/95 px-4 py-3 text-sm text-slate-600 shadow-card ring-1 ring-slate-200">
+              <MapPinOff className="h-4 w-4 text-slate-500" />
               {pending > 0 ? "Placing your stops on the map…" : "Add a location to an event to see it on the map."}
             </p>
           </div>
@@ -202,7 +212,7 @@ function DayChip({ active, color, onClick, children }) {
       onClick={onClick}
       aria-pressed={active}
       className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 transition ${
-        active ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-200 hover:ring-slate-300"
+        active ? "bg-slate-900 text-slate-50 ring-slate-900" : "bg-surface text-slate-700 ring-slate-200 hover:ring-slate-300"
       }`}
     >
       {color && <span className="h-2 w-2 rounded-full" style={{ background: color }} aria-hidden="true" />}

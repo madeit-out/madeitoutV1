@@ -71,7 +71,7 @@ const Profile = () => {
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+    <main id="main" tabIndex={-1} className="focus:outline-none mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Profile</h1>
 
       {error && (
@@ -81,10 +81,10 @@ const Profile = () => {
       )}
 
       {loadingProfile ? (
-        <div className="mt-6 h-40 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200" />
+        <div className="mt-6 h-40 animate-pulse rounded-2xl bg-surface ring-1 ring-slate-200" />
       ) : (
         user && (
-          <section className="mt-6 rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200">
+          <section className="mt-6 rounded-2xl bg-surface p-6 shadow-card ring-1 ring-slate-200">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               {user.profile_picture_url ? (
                 <img src={user.profile_picture_url} alt="" className="h-16 w-16 rounded-full object-cover" />
@@ -133,7 +133,7 @@ const Profile = () => {
         {pendingInvites.length > 0 ? (
           <ul className="mt-4 space-y-3">
             {pendingInvites.map((invite) => (
-              <li key={invite._id} className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-card ring-1 ring-slate-200 sm:flex-row sm:items-center">
+              <li key={invite._id} className="flex flex-col gap-4 rounded-xl bg-surface p-4 shadow-card ring-1 ring-slate-200 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-slate-900">{invite.title}</p>
                   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
@@ -157,7 +157,7 @@ const Profile = () => {
       </section>
 
       <p className="mt-8 text-sm text-slate-500">
-        Looking for your trips? <Link to="/dashboard" className="font-medium text-brand-600 hover:text-brand-700">Go to the dashboard</Link>
+        Looking for your trips? <Link to="/dashboard" className="font-medium text-accent hover:text-accent-strong">Go to the dashboard</Link>
       </p>
 
       <EditProfileModal

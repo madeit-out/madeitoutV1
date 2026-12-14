@@ -4,6 +4,7 @@ import { LogOut, User as UserIcon, Sparkles } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import Logo from "./ui/Logo";
 import Avatar from "./ui/Avatar";
+import ThemeToggle from "./ui/ThemeToggle";
 
 const navLinkClass = ({ isActive }) =>
   `rounded-md px-3 py-2 text-sm font-medium transition-colors ${
@@ -24,7 +25,7 @@ export default function Header() {
   return (
     <>
       {user.role === "demo" && (
-        <div className="bg-slate-900 px-4 py-2 text-center text-sm text-slate-200">
+        <div role="region" aria-label="Demo account notice" className="bg-ink px-4 py-2 text-center text-sm text-white/85">
           <Sparkles className="mr-1.5 inline h-4 w-4 text-brand-400" aria-hidden="true" />
           You're exploring a demo account. It resets after 24 hours.{" "}
           <Link to="/signup" className="font-semibold text-white underline underline-offset-2">
@@ -32,7 +33,7 @@ export default function Header() {
           </Link>
         </div>
       )}
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <Link to="/dashboard" aria-label="Made It Out home">
@@ -49,6 +50,7 @@ export default function Header() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Menu as="div" className="relative">
               <MenuButton
                 className="flex items-center gap-2 rounded-full p-0.5 hover:bg-slate-100"
@@ -58,7 +60,7 @@ export default function Header() {
               </MenuButton>
               <MenuItems
                 anchor="bottom end"
-                className="z-50 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1 shadow-pop focus:outline-none"
+                className="z-50 mt-2 w-56 rounded-xl border border-slate-200 bg-surface p-1 shadow-pop focus:outline-none"
               >
                 <div className="px-3 py-2">
                   <p className="truncate text-sm font-semibold text-slate-900">{user.username}</p>

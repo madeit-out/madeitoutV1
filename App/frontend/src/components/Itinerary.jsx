@@ -13,6 +13,7 @@ import TripChatModal from "./TripChatModal";
 import Button from "./ui/Button";
 import { AvatarStack } from "./ui/Avatar";
 import { coverGradient } from "./ui/destination";
+import usePageTitle from "../hooks/usePageTitle";
 
 // Leaflet is only needed on this page, so it loads in its own chunk.
 const TripMap = lazy(() => import("./map/TripMap"));
@@ -36,7 +37,7 @@ function EventRow({ event, onOpen }) {
       <button
         type="button"
         onClick={() => onOpen(event)}
-        className="flex w-full items-start gap-4 rounded-xl bg-white p-4 text-left shadow-card ring-1 ring-slate-200 transition hover:ring-slate-300 hover:shadow-pop"
+        className="flex w-full items-start gap-4 rounded-xl bg-surface p-4 text-left shadow-card ring-1 ring-slate-200 transition hover:ring-slate-300 hover:shadow-pop"
       >
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ${tone}`}>
           <Icon className="h-5 w-5" />
@@ -91,9 +92,9 @@ function EventDialog({ event, onClose, onEdit, onDelete }) {
 
   return (
     <Dialog open onClose={onClose} className="relative z-50">
-      <div className="fixed inset-0 bg-slate-900/40" aria-hidden="true" />
+      <div className="fixed inset-0 bg-ink/40" aria-hidden="true" />
       <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
-        <DialogPanel className="w-full max-w-md rounded-2xl bg-white p-6 shadow-pop">
+        <DialogPanel className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-pop">
           <div className="flex items-start gap-3">
             <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ${tone}`}>
               <Icon className="h-5 w-5" />
@@ -102,7 +103,7 @@ function EventDialog({ event, onClose, onEdit, onDelete }) {
               <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
               <DialogTitle className="text-lg font-semibold text-slate-900">{event.title}</DialogTitle>
             </div>
-            <button onClick={onClose} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Close">
+            <button onClick={onClose} className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -143,6 +144,7 @@ export default function Itinerary() {
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState({ type: null, data: null });
   const [isChatOpen, setIsChatOpen] = useState(false);
+  usePageTitle(trip?.title || "Trip itinerary");
 
   const fetchEvents = async () => {
     if (!tripId) return;
@@ -209,9 +211,9 @@ export default function Itinerary() {
   const members = (trip?.members_info || []).map((m) => m.username);
 
   return (
-    <main className="pb-16">
+    <main id="main" tabIndex={-1} className="focus:outline-none pb-16">
       <section className={`${coverGradient(trip?.destination || "")} relative`}>
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 to-slate-900/0" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/50 to-ink/0" />
         <div className="relative mx-auto max-w-4xl px-4 pb-6 pt-6 sm:px-6 sm:pt-8">
           <Link to="/dashboard" className="inline-flex items-center gap-1 text-sm font-medium text-white/90 hover:text-white">
             <ArrowLeft className="h-4 w-4" /> All trips
@@ -250,28 +252,28 @@ export default function Itinerary() {
         </div>
 
         <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="rounded-xl bg-white p-4 shadow-card ring-1 ring-slate-200">
+          <div className="rounded-xl bg-surface p-4 shadow-card ring-1 ring-slate-200">
             <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-500"><Calendar className="h-3.5 w-3.5" /> Days</dt>
             <dd className="mt-1 text-xl font-semibold text-slate-900">{tripDays || "–"}</dd>
           </div>
-          <div className="rounded-xl bg-white p-4 shadow-card ring-1 ring-slate-200">
+          <div className="rounded-xl bg-surface p-4 shadow-card ring-1 ring-slate-200">
             <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-500"><ListChecks className="h-3.5 w-3.5" /> Events</dt>
             <dd className="mt-1 text-xl font-semibold text-slate-900">{events.length}</dd>
           </div>
-          <div className="col-span-2 rounded-xl bg-white p-4 shadow-card ring-1 ring-slate-200 sm:col-span-1">
+          <div className="col-span-2 rounded-xl bg-surface p-4 shadow-card ring-1 ring-slate-200 sm:col-span-1">
             <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-500"><Wallet className="h-3.5 w-3.5" /> Planned spend</dt>
             <dd className="mt-1 text-xl font-semibold text-slate-900">
               {money(spent)}
               {budget > 0 && <span className="text-sm font-normal text-slate-500"> / {money(budget)}</span>}
+              {budget > 0 && (
+                <div role="progressbar" aria-label="Planned spend versus budget" aria-valuemin={0} aria-valuemax={budget} aria-valuenow={Math.min(spent, budget)} className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className={`h-full rounded-full ${spent > budget ? "bg-red-500" : "bg-teal-500"}`}
+                    style={{ width: `${Math.min(100, (spent / budget) * 100)}%` }}
+                  />
+                </div>
+              )}
             </dd>
-            {budget > 0 && (
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className={`h-full rounded-full ${spent > budget ? "bg-red-500" : "bg-teal-500"}`}
-                  style={{ width: `${Math.min(100, (spent / budget) * 100)}%` }}
-                />
-              </div>
-            )}
           </div>
         </dl>
 
@@ -282,13 +284,13 @@ export default function Itinerary() {
         )}
 
         {days.length > 1 && (
-          <nav aria-label="Jump to day" className="sticky top-16 z-10 -mx-4 mt-6 overflow-x-auto bg-slate-50/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0">
+          <nav aria-label="Jump to day" className="sticky top-16 z-10 -mx-4 mt-6 overflow-x-auto bg-canvas/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0">
             <ul className="flex gap-2">
               {days.map(({ date }) => (
                 <li key={date}>
-                  <a href={`#day-${date}`} className="block whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300">
+                  <a href={`#day-${date}`} className="block whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300">
                     {dayNumber(date) ? `Day ${dayNumber(date)}` : format(parseISO(date), "MMM d")}
-                    <span className="ml-1.5 text-slate-400">{format(parseISO(date), "EEE")}</span>
+                    <span className="ml-1.5 text-slate-500">{format(parseISO(date), "EEE")}</span>
                   </a>
                 </li>
               ))}
@@ -298,11 +300,11 @@ export default function Itinerary() {
 
         {loading ? (
           <div className="mt-8 space-y-3" aria-label="Loading itinerary">
-            {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-xl bg-white ring-1 ring-slate-200" />)}
+            {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-xl bg-surface ring-1 ring-slate-200" />)}
           </div>
         ) : days.length === 0 ? (
-          <div className="mt-8 flex flex-col items-center rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600"><Calendar className="h-6 w-6" /></span>
+          <div className="mt-8 flex flex-col items-center rounded-2xl border-2 border-dashed border-slate-300 bg-surface px-6 py-14 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-accent"><Calendar className="h-6 w-6" /></span>
             <h2 className="mt-4 text-lg font-semibold text-slate-900">Nothing planned yet</h2>
             <p className="mt-1 max-w-sm text-slate-600">Add flights, stays and plans so everyone on the trip can see them.</p>
             <Button className="mt-6" onClick={() => setModal({ type: "create" })}><Plus className="h-4 w-4" /> Add the first event</Button>
@@ -312,7 +314,7 @@ export default function Itinerary() {
             {days.map(({ date, events: dayEvents }) => (
               <section key={date} id={`day-${date}`} className="scroll-mt-32">
                 <h2 className="flex items-baseline gap-3">
-                  {dayNumber(date) && <span className="text-sm font-semibold text-brand-600">Day {dayNumber(date)}</span>}
+                  {dayNumber(date) && <span className="text-sm font-semibold text-accent">Day {dayNumber(date)}</span>}
                   <span className="text-lg font-semibold text-slate-900">{format(parseISO(date), "EEEE, MMMM d")}</span>
                 </h2>
                 <ul className="mt-3 space-y-3">

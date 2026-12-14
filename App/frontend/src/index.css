@@ -1,6 +1,9 @@
 @import "@fontsource-variable/inter";
 @import "tailwindcss";
 
+/* Dark mode follows a .dark class on <html>, set by the theme switcher. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Design tokens: clean product look. Slate neutrals, one sunset-orange
    accent for primary actions, deep teal for secondary accents. */
 @theme {
@@ -12,8 +15,8 @@
   --color-brand-300: #f9a473;
   --color-brand-400: #f2803f;
   --color-brand-500: #e8692a;
-  --color-brand-600: #c9541c;
-  --color-brand-700: #a6421a;
+  --color-brand-600: #bc4c18;
+  --color-brand-700: #9a3d14;
   --color-brand-800: #85371b;
   --color-brand-900: #6c2f19;
 
@@ -24,8 +27,83 @@
   --color-teal-700: #1f514d;
   --color-teal-900: #143331;
 
+  /* Semantic tokens. Components use these for surfaces and fixed-dark fills,
+     so the dark theme can remap the slate scale underneath them. */
+  --color-surface: #ffffff;
+  --color-canvas: oklch(98.4% 0.003 247.858);
+  --color-ink: oklch(20.8% 0.042 265.755);
+  --color-ink-soft: oklch(27.9% 0.041 260.031);
+  --color-accent: #b54816;
+  --color-accent-strong: #9a3d14;
+
   --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
   --shadow-pop: 0 10px 30px -10px rgb(15 23 42 / 0.25);
+}
+
+
+/* Dark theme: flip the slate scale, darken tints, lighten tinted text. */
+@layer theme {
+  .dark {
+    color-scheme: dark;
+    --color-surface: oklch(21% 0.032 260);
+    --color-canvas: oklch(15.5% 0.03 257);
+    --color-accent: #f2803f;
+    --color-accent-strong: #f9a473;
+    --color-slate-50: oklch(15.5% 0.03 257);
+    --color-slate-100: oklch(25% 0.03 257);
+    --color-slate-200: oklch(30% 0.03 257);
+    --color-slate-300: oklch(37% 0.03 257);
+    --color-slate-400: oklch(55% 0.03 257);
+    --color-slate-500: oklch(66% 0.03 257);
+    --color-slate-600: oklch(73% 0.03 257);
+    --color-slate-700: oklch(82% 0.03 257);
+    --color-slate-800: oklch(90% 0.03 257);
+    --color-slate-900: oklch(96% 0.03 257);
+    --color-slate-950: oklch(98.5% 0.03 257);
+    --color-brand-50: rgb(232 105 42 / 0.12);
+    --color-brand-100: rgb(232 105 42 / 0.2);
+    --color-brand-200: rgb(232 105 42 / 0.35);
+    --color-brand-700: #f9a473;
+    --color-brand-800: #fdcaa9;
+    --color-sky-50: oklch(68.5% 0.169 237.323 / 0.12);
+    --color-sky-100: oklch(68.5% 0.169 237.323 / 0.2);
+    --color-sky-200: oklch(68.5% 0.169 237.323 / 0.35);
+    --color-sky-700: oklch(82.8% 0.111 230.318);
+    --color-sky-800: oklch(90.1% 0.058 230.902);
+    --color-violet-50: oklch(60.6% 0.25 292.717 / 0.12);
+    --color-violet-100: oklch(60.6% 0.25 292.717 / 0.2);
+    --color-violet-200: oklch(60.6% 0.25 292.717 / 0.35);
+    --color-violet-700: oklch(81.1% 0.111 293.571);
+    --color-violet-800: oklch(89.4% 0.057 293.283);
+    --color-amber-50: oklch(76.9% 0.188 70.08 / 0.12);
+    --color-amber-100: oklch(76.9% 0.188 70.08 / 0.2);
+    --color-amber-200: oklch(76.9% 0.188 70.08 / 0.35);
+    --color-amber-700: oklch(87.9% 0.169 91.605);
+    --color-amber-800: oklch(92.4% 0.12 95.746);
+    --color-teal-50: oklch(70.4% 0.14 182.503 / 0.12);
+    --color-teal-100: oklch(70.4% 0.14 182.503 / 0.2);
+    --color-teal-200: oklch(70.4% 0.14 182.503 / 0.35);
+    --color-teal-700: oklch(85.5% 0.138 181.071);
+    --color-teal-800: oklch(91% 0.096 180.426);
+    --color-emerald-50: oklch(69.6% 0.17 162.48 / 0.12);
+    --color-emerald-100: oklch(69.6% 0.17 162.48 / 0.2);
+    --color-emerald-200: oklch(69.6% 0.17 162.48 / 0.35);
+    --color-emerald-700: oklch(84.5% 0.143 164.978);
+    --color-emerald-800: oklch(90.5% 0.093 164.15);
+    --color-red-50: oklch(63.7% 0.237 25.331 / 0.12);
+    --color-red-100: oklch(63.7% 0.237 25.331 / 0.2);
+    --color-red-200: oklch(63.7% 0.237 25.331 / 0.35);
+    --color-red-600: oklch(70.4% 0.191 22.216);
+    --color-red-700: oklch(80.8% 0.114 19.571);
+    --color-red-800: oklch(88.5% 0.062 18.334);
+    --color-rose-50: oklch(64.5% 0.246 16.439 / 0.12);
+    --color-rose-100: oklch(64.5% 0.246 16.439 / 0.2);
+    --color-rose-200: oklch(64.5% 0.246 16.439 / 0.35);
+    --color-rose-700: oklch(81% 0.117 11.638);
+    --color-rose-800: oklch(89.2% 0.058 10.001);
+    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.02), 0 1px 3px rgb(0 0 0 / 0.4);
+    --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+  }
 }
 
 @layer base {
@@ -34,7 +112,7 @@
     scroll-behavior: smooth;
   }
   body {
-    @apply bg-slate-50 text-slate-900 font-sans;
+    @apply bg-canvas text-slate-900 font-sans;
   }
   a {
     text-decoration: none;
@@ -42,6 +120,7 @@
   ::selection {
     @apply bg-brand-200 text-slate-900;
   }
+  /* Keyboard users always get a visible focus ring. */
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-500;
   }
@@ -82,14 +161,33 @@
 .leaflet-popup-content {
   margin: 10px 14px;
 }
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-surface);
+  color: var(--color-slate-900);
+}
+.dark .leaflet-container {
+  background: var(--color-slate-100);
+}
+.dark .leaflet-bar a,
+.dark .leaflet-container .leaflet-control-attribution {
+  background-color: var(--color-surface);
+  color: var(--color-slate-700);
+}
+.dark .leaflet-container .leaflet-control-attribution a {
+  color: var(--color-accent);
+}
+.dark .leaflet-container a.leaflet-popup-close-button {
+  color: var(--color-slate-500);
+}
 .trip-map-popup-title {
   margin: 0 !important;
   font-weight: 600;
   font-size: 0.875rem;
-  color: #0f172a;
+  color: var(--color-slate-900);
 }
 .trip-map-popup-meta {
   margin: 2px 0 0 !important;
   font-size: 0.75rem;
-  color: #475569;
+  color: var(--color-slate-600);
 }
