@@ -1,0 +1,62 @@
+# Render Blueprint for the madeitoutV1 web service (Flask API + built React app).
+# Secrets are marked sync: false: Render asks for them in the dashboard and
+# they are never committed. See https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: madeitoutV1
+    runtime: python
+    plan: free
+    region: ohio
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: >-
+      cd App/frontend && npm ci && npm run build &&
+      cd ../Backend && pip install -r requirements.txt
+    # One worker with many threads is what Flask-SocketIO documents for its
+    # threading async mode; more workers would need sticky sessions.
+    startCommand: cd App/Backend && gunicorn -w 1 --threads 100 --timeout 120 -b 0.0.0.0:$PORT run:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.1"
+      - key: NODE_VERSION
+        value: "22"
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      # Backend secrets
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # Gemini key lives only server-side. Never put it in a VITE_* variable,
+      # because VITE_* values are baked into the public JS bundle.
+      - key: GEMINI_API_KEY
+        sync: false
+      # Amadeus Self-Service APIs shut down in July 2026, so no AMADEUS_* keys.
+      # Public URLs (same origin, because Flask serves the built frontend)
+      - key: FRONTEND_URL
+        value: https://madeitoutv1.onrender.com
+      # Frontend values, read by Vite at build time
+      - key: VITE_API_URL
+        value: https://madeitoutv1.onrender.com/api
+      - key: VITE_API_BASE_URL
+        value: https://madeitoutv1.onrender.com/api
+      - key: VITE_SOCKET_URL
+        value: https://madeitoutv1.onrender.com
+      - key: VITE_API_KEY
+        sync: false
+      - key: VITE_AUTH_DOMAIN
+        sync: false
+      - key: VITE_PROJECT_ID
+        sync: false
+      - key: VITE_STORAGE_BUCKET
+        sync: false
+      - key: VITE_MESSAGING_SENDER_ID
+        sync: false
+      - key: VITE_APP_ID
+        sync: false

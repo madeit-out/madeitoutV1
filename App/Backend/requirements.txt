@@ -21,6 +21,7 @@ future==0.18.2
 gevent==25.5.1
 gevent-websocket==0.10.1
 greenlet==3.2.3
+gunicorn==27.0.1
 h11==0.16.0
 idna==3.11
 importlib_metadata==8.7.0
