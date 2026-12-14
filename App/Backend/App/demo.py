@@ -28,6 +28,12 @@ _TRIPS = [
         "nights": 3,
         "budget": 1800,
         "companions": [0, 1],
+        "chat": [
+            (1, "Landed! Grabbing a cab to Alfama now."),
+            (0, "Taberna da Rua das Flores has a table at 8, I put us down."),
+            (2, "Fado on Saturday? There's a small place in Mouraria."),
+            (0, "Yes please. Also Sintra on day 3, trains leave Rossio every 20 min."),
+        ],
         "events": [
             (0, "10:30", 3, "flight", "Fly JFK to LIS", "Humberto Delgado Airport", 420),
             (0, "15:00", 1, "lodging", "Check in at Alfama guesthouse", "Alfama", 540),
@@ -48,6 +54,12 @@ _TRIPS = [
         "nights": 6,
         "budget": 5200,
         "companions": [0, 1, 2],
+        "chat": [
+            (3, "Cherry blossom forecast says peak is right when we land 🌸"),
+            (0, "Booked the Shinjuku hotel, 3 rooms."),
+            (1, "Can we do teamLab Planets? Tickets sell out."),
+            (0, "Added it to day 3. Who's in for Hakone?"),
+        ],
         "events": [
             (0, "09:00", 13, "flight", "Fly LAX to HND", "Haneda Airport", 980),
             (0, "18:00", 1, "lodging", "Check in at Shinjuku hotel", "Shinjuku", 1260),
@@ -68,6 +80,9 @@ _TRIPS = [
         "nights": 4,
         "budget": 1500,
         "companions": [2],
+        "chat": [
+            (3, "Best tacos of my life. Already planning the next trip."),
+        ],
         "events": [
             (0, "12:00", 5, "flight", "Fly ORD to MEX", "Benito Juárez Airport", 310),
             (0, "19:00", 2, "food", "Tacos at El Califa de León", "San Rafael", 18),
@@ -96,6 +111,7 @@ def cleanup_expired_demos(db, now=None):
     ]
     if trip_ids:
         db.events.delete_many({"trip_id": {"$in": trip_ids}})
+        db.trip_chats.delete_many({"tripId": {"$in": trip_ids}})
         db.trips.delete_many({"_id": {"$in": trip_ids}})
     db.users.delete_many({"_id": {"$in": expired_ids}})
     return len(expired_ids)
@@ -179,5 +195,22 @@ def create_demo_account(db, password_hash, now=None):
                 }
             )
         db.events.insert_many(events)
+
+        # Chat history: speaker 0 is the guest, 1+ are the trip's companions.
+        speakers = [guest] + [companions[i] for i in spec["companions"]]
+        chat_start = now - timedelta(hours=len(spec["chat"]) * 3)
+        db.trip_chats.insert_many(
+            [
+                {
+                    "_id": ObjectId(),
+                    "tripId": trip_id,
+                    "senderId": speakers[min(who, len(speakers) - 1)]["_id"],
+                    "senderUsername": speakers[min(who, len(speakers) - 1)]["username"],
+                    "text": text,
+                    "timestamp": chat_start + timedelta(hours=3 * i),
+                }
+                for i, (who, text) in enumerate(spec["chat"])
+            ]
+        )
 
     return guest
