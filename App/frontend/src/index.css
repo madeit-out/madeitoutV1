@@ -169,6 +169,15 @@
 .dark .leaflet-container {
   background: var(--color-slate-100);
 }
+/* OSM tiles are colorful; mute them so the trip's pins and routes lead.
+   In dark mode, invert and rotate hues back so water stays blue. Only the
+   tile layer is filtered, never pins, routes or popups. */
+.trip-map-tiles {
+  filter: saturate(0.55) brightness(1.04);
+}
+.dark .trip-map-tiles {
+  filter: invert(1) hue-rotate(180deg) saturate(0.5) brightness(0.9) contrast(0.9);
+}
 .dark .leaflet-bar a,
 .dark .leaflet-container .leaflet-control-attribution {
   background-color: var(--color-surface);

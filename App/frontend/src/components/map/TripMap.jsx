@@ -5,13 +5,14 @@ import { format, parseISO } from "date-fns";
 import { MapPinOff } from "lucide-react";
 import { TripAPI } from "../../adapters/apiAdapter";
 import { boundsOf, groupStopsByDay } from "./mapData";
-import { useTheme } from "../../context/ThemeContext";
 
-// CARTO's basemaps over OpenStreetMap data: free, keyless, and quiet
-// enough that the trip's own pins and routes stand out. Dark mode gets the dark set.
-const tileUrl = (dark) => `https://{s}.basemaps.cartocdn.com/${dark ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png`;
+// OpenStreetMap's standard tiles: keyless, used here at portfolio-scale traffic
+// within the OSM tile usage policy (attribution shown, browser sends Referer,
+// tiles cached by the browser). index.css softens them for the light theme and
+// inverts them for the dark theme, so one tile set serves both.
+const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 const RETRY_MS = 1500;
 const MAX_RETRIES = 10;
@@ -48,10 +49,6 @@ export default function TripMap({ tripId, arrival, refreshKey }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
-  const tilesRef = useRef(null);
-  const dark = useTheme()?.resolved === "dark";
-  const darkRef = useRef(dark);
-  darkRef.current = dark;
 
   // Load stops. The server looks up a few new places per request, so keep
   // asking while some are still pending.
@@ -96,7 +93,7 @@ export default function TripMap({ tripId, arrival, refreshKey }) {
       zoomSnap: 0.5,
       attributionControl: true,
     });
-    tilesRef.current = L.tileLayer(tileUrl(darkRef.current), { attribution: ATTRIBUTION, maxZoom: 19, subdomains: "abcd" }).addTo(map);
+    L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19, className: "trip-map-tiles" }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     map.setView([20, 0], 2);
@@ -105,11 +102,6 @@ export default function TripMap({ tripId, arrival, refreshKey }) {
       mapRef.current = null;
     };
   }, []);
-
-  // Follow the theme without rebuilding the map.
-  useEffect(() => {
-    tilesRef.current?.setUrl(tileUrl(dark));
-  }, [dark]);
 
   // Draw pins and routes for the selected day(s).
   useEffect(() => {
