@@ -256,9 +256,15 @@ export const EventAPI = {
 // AI API
 // -------------------------
 export const AiAPI = {
-  // Proxies to Gemini via the backend, so the API key stays server-side.
-  generateItinerary: async (prompt, history = []) => {
-    const res = await api.post("/ai/itinerary", { prompt, history });
+  // Gemini runs on the backend, so the API key never reaches the browser.
+  // Turns "4 days in Lisbon, mid budget" into an editable trip draft.
+  draftTrip: async (prompt, startDate) => {
+    const res = await api.post("/ai/trip-draft", { prompt, start_date: startDate });
+    return res.data;
+  },
+  // Saves a reviewed draft as a trip with all of its events in one request.
+  saveDraft: async (draft) => {
+    const res = await api.post("/ai/trip-draft/save", { draft });
     return res.data;
   },
 };

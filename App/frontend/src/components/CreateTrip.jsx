@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { TripAPI, EventAPI, AiAPI } from "../adapters/apiAdapter";
-import { format, parseISO, differenceInDays } from "date-fns";
-import { Calendar, Sparkles, Send, CheckCircle, MapPin, Users, DollarSign, Bot, Edit3, ArrowRight, ArrowLeft, Plus, Check } from "lucide-react";
+import { TripAPI } from "../adapters/apiAdapter";
+import { Calendar, MapPin, Users, DollarSign, Bot, Edit3, ArrowRight, ArrowLeft, Plus, Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import Button from "./ui/Button";
 import { inputClasses } from "./ui/Field";
@@ -11,22 +10,6 @@ import { useUser } from "../context/UserContext";
 export default function CreateTrip() {
   const navigate = useNavigate();
   const { refreshTrips } = useUser();
-
-  // AI Chat states
-  const [chatHistory, setChatHistory] = useState([]);
-  const [currentInput, setCurrentInput] = useState("");
-  const [collectedTripData, setCollectedTripData] = useState({
-    title: "",
-    destination: "",
-    arrival: "",
-    departure: "",
-    interests: "",
-    memberUsernames: "", // CHANGED from memberEmails
-    aiGeneratedItinerary: null,
-    budget: null,
-  });
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [isWaitingForAI, setIsWaitingForAI] = useState(false);
 
   // Manual form states
   const [manualFormData, setManualFormData] = useState({
@@ -49,36 +32,6 @@ export default function CreateTrip() {
   });
   const [creationMethod, setCreationMethod] = useState(null); // 'ai' or 'manual'
 
-  const chatContainerRef = useRef(null);
-
-
-  const questionsSequence = [
-    {
-      key: "title",
-      prompt: "Hello! I'm Mio, your Trip Planning AI. What's the title of your next adventure?",
-    },
-    {
-      key: "destination",
-      prompt: "Great! Where are you heading for your trip?",
-    },
-    {
-      key: "interests",
-      prompt: "What kind of activities or interests do you have in mind for this trip? (e.g., 'hiking, museums, food tours')",
-    },
-    {
-      key: "memberUsernames", // CHANGED key
-      prompt: "Who else is joining you? Please provide their usernames, comma-separated (e.g., user1, user2).", // CHANGED prompt
-    },
-    {
-      key: "budget",
-      prompt: "What's the estimated budget for this trip? (optional, e.g., '1500')",
-    },
-    {
-      key: "final_generation",
-      prompt: "Okay, I have all the details! I'm generating a full itinerary for you now. This might take a moment...",
-    },
-  ];
-
   const manualSteps = [
     {
       title: "Trip Basics",
@@ -91,18 +44,6 @@ export default function CreateTrip() {
       fields: ["interests", "memberUsernames", "budget"] // CHANGED field name
     }
   ];
-
-  useEffect(() => {
-    if (chatHistory.length === 0 && !isWaitingForAI && datesEntered && creationMethod === 'ai') {
-      askAIForNextQuestion(questionsSequence[0].prompt);
-    }
-  }, [datesEntered, creationMethod]);
-
-  useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-    }
-  }, [chatHistory]);
 
   const handleManualDateChange = (e) => {
     setManualDates((prev) => ({
@@ -122,11 +63,6 @@ export default function CreateTrip() {
     }
     setError("");
     setDatesEntered(true);
-    setCollectedTripData((prev) => ({
-      ...prev,
-      arrival: manualDates.arrival,
-      departure: manualDates.departure,
-    }));
     // Set manual form dates as well
     setManualFormData(prev => ({
       ...prev,
@@ -135,149 +71,13 @@ export default function CreateTrip() {
     }));
   };
 
+  // "Plan with AI" hands off to the AI trip builder, keeping the chosen start date.
   const selectCreationMethod = (method) => {
-    setCreationMethod(method);
-    if (method === 'ai') {
-      askAIForNextQuestion(questionsSequence[0].prompt);
-    }
-  };
-
-  // AI-related functions. The Gemini call itself now happens server-side
-  // (POST /api/ai/itinerary) so the API key never ships in the frontend
-  // bundle — this just calls our own backend and keeps the same
-  // signature/return value the rest of the component expects.
-  const callGeminiAPI = async (prompt, history = []) => {
-    setIsWaitingForAI(true);
-    setError("");
-
-    try {
-      const result = await AiAPI.generateItinerary(prompt, history);
-
-      if (
-        result.candidates &&
-        result.candidates.length > 0 &&
-        result.candidates[0].content?.parts?.length > 0
-      ) {
-        return result.candidates[0].content.parts[0].text;
-      } else {
-        throw new Error("AI service returned an unexpected response structure.");
-      }
-    } catch (err) {
-      console.error("Error calling AI service:", err);
-      setError(err.message || "Failed to communicate with AI. Please try again.");
-      return null;
-    } finally {
-      setIsWaitingForAI(false);
-    }
-  };
-
-  const askAIForNextQuestion = (prompt) => {
-    setChatHistory((prev) => [...prev, { role: "model", text: prompt }]);
-  };
-
-  const processUserResponse = async (e) => {
-    if (e) e.preventDefault();
-    if (isWaitingForAI || (!currentInput.trim() && currentQuestionIndex !== 4 && currentQuestionIndex !== 5)) {
+    if (method === "ai") {
+      navigate("/plan-with-ai", { state: { startDate: manualDates.arrival } });
       return;
     }
-    setError("");
-
-    const userResponse = currentInput.trim();
-    setChatHistory((prev) => [...prev, { role: "user", text: userResponse }]);
-    setCurrentInput("");
-
-    const currentKey = questionsSequence[currentQuestionIndex].key;
-    let newCollectedData = { ...collectedTripData };
-    let shouldAdvance = true;
-
-    if (currentKey === "budget") {
-      const budgetValue = parseFloat(userResponse);
-      if (!isNaN(budgetValue)) {
-        newCollectedData.budget = budgetValue;
-      } else if (userResponse.toLowerCase() !== "skip" && userResponse !== "") {
-        setError("Please enter a valid number for the budget or type 'skip'.");
-        askAIForNextQuestion(questionsSequence[currentQuestionIndex].prompt);
-        shouldAdvance = false;
-      }
-    } else if (currentKey === "final_generation") {
-      shouldAdvance = false;
-    } else {
-      newCollectedData[currentKey] = userResponse;
-    }
-
-    if (shouldAdvance) {
-      setCollectedTripData(newCollectedData);
-      const nextQuestionIdx = currentQuestionIndex + 1;
-      if (nextQuestionIdx < questionsSequence.length) {
-        const nextQuestion = questionsSequence[nextQuestionIdx];
-        if (nextQuestion.key === "final_generation") {
-          setChatHistory((prev) => [...prev, { role: "model", text: nextQuestion.prompt }]);
-          generateFinalItinerary(newCollectedData);
-        } else {
-          askAIForNextQuestion(nextQuestion.prompt);
-        }
-        setCurrentQuestionIndex(nextQuestionIdx);
-      }
-    }
-  };
-
-  const generateFinalItinerary = async (data) => {
-    setIsWaitingForAI(true);
-
-    const tripDuration = differenceInDays(parseISO(data.departure), parseISO(data.arrival)) + 1;
-
-    const finalPrompt = `Based on the following trip details, generate a ${tripDuration}-day itinerary in structured JSON format suitable for a travel app.
-    Trip Title: ${data.title}
-    Destination: ${data.destination}
-    Arrival: ${data.arrival}
-    Departure: ${data.departure}
-    Interests: ${data.interests || "None specified"}
-    Budget: ${data.budget ? `$${data.budget}` : "Not specified"}
-    
-    The JSON should be an array of objects, where each object represents a day. Each day object must have a 'date' (YYYY-MM-DD) and an 'events' array. Each event object must have a 'title', 'location', 'start_time' (HH:MM), and 'end_time' (HH:MM). Ensure the start_time is always before the end_time for an event. For arrival and departure days, only include events that fall within the trip's date range. Ensure the final number of days in the itinerary matches the trip duration.
-    
-    Example JSON structure:
-    [
-      {
-        "date": "2025-08-01",
-        "events": [
-          { "title": "Check into Hotel", "location": "Hotel Name", "start_time": "14:00", "end_time": "15:00" },
-          { "title": "Explore Local Market", "location": "Market Square", "start_time": "16:00", "end_time": "18:00" }
-        ]
-      }
-    ]
-    `;
-
-    const generatedText = await callGeminiAPI(finalPrompt, chatHistory);
-    if (generatedText) {
-      try {
-        const generatedItinerary = JSON.parse(generatedText.replace(/```json|```/g, "").trim());
-        setCollectedTripData((prev) => ({
-          ...prev,
-          aiGeneratedItinerary: generatedItinerary,
-        }));
-        setChatHistory((prev) => [
-          ...prev,
-          {
-            role: "model",
-            text: "I've generated a full itinerary draft for your trip! You can now review the details before creating your trip.",
-          },
-        ]);
-      } catch (e) {
-        console.error("Failed to parse AI-generated JSON:", e);
-        setError("I'm sorry, I couldn't generate a valid itinerary. Please try again.");
-        setChatHistory((prev) => [
-          ...prev,
-          {
-            role: "model",
-            text: "I'm sorry, I couldn't generate a valid itinerary. Please try again.",
-          },
-        ]);
-      }
-    } else {
-      setError("I couldn't generate an itinerary. Please try again.");
-    }
-    setIsWaitingForAI(false);
+    setCreationMethod(method);
   };
 
   // Manual form functions
@@ -333,73 +133,29 @@ export default function CreateTrip() {
     setManualCurrentStep(prev => Math.max(prev - 1, 0));
   };
 
-  const handleFinalTripSubmission = async (isManual = false) => {
+  const handleFinalTripSubmission = async () => {
     setIsTripCreating(true);
     setError("");
-  
-    let tripData;
-    if (isManual) {
-      if (!validateManualStep(manualCurrentStep)) {
-        setIsTripCreating(false);
-        return;
-      }
-      
-      tripData = {
-        title: manualFormData.title.trim(),
-        destination: manualFormData.destination.trim(),
-        arrival: manualDates.arrival,
-        departure: manualDates.departure,
-        memberUsernames: manualFormData.memberUsernames // CHANGED from memberEmails
-          ? manualFormData.memberUsernames.split(",").map(username => username.trim()).filter(username => username) // CHANGED split logic
-          : [],
-        budget: manualFormData.budget ? parseFloat(manualFormData.budget) : null,
-      };
-    } else {
-      // AI trip data
-      if (
-        !collectedTripData.title ||
-        !collectedTripData.destination ||
-        !collectedTripData.arrival ||
-        !collectedTripData.departure
-      ) {
-        setError("Missing essential trip details. Please ensure all previous steps were completed.");
-        setIsTripCreating(false);
-        return;
-      }
-      
-      tripData = {
-        title: collectedTripData.title,
-        destination: collectedTripData.destination,
-        arrival: collectedTripData.arrival,
-        departure: collectedTripData.departure,
-        memberUsernames: collectedTripData.memberUsernames // CHANGED from memberEmails
-          ? collectedTripData.memberUsernames.split(",").map((username) => username.trim()) // CHANGED split logic
-          : [],
-        budget: collectedTripData.budget,
-      };
+
+    if (!validateManualStep(manualCurrentStep)) {
+      setIsTripCreating(false);
+      return;
     }
+
+    const tripData = {
+      title: manualFormData.title.trim(),
+      destination: manualFormData.destination.trim(),
+      arrival: manualDates.arrival,
+      departure: manualDates.departure,
+      memberUsernames: manualFormData.memberUsernames
+        ? manualFormData.memberUsernames.split(",").map((username) => username.trim()).filter((username) => username)
+        : [],
+      budget: manualFormData.budget ? parseFloat(manualFormData.budget) : null,
+    };
 
     try {
       const { trip: newTrip } = await TripAPI.createTrip(tripData);
-
-      // Only create AI-generated events for AI trips
-      if (!isManual && collectedTripData.aiGeneratedItinerary) {
-        for (const day of collectedTripData.aiGeneratedItinerary) {
-          for (const event of day.events) {
-            const startTimeISO = `${day.date}T${event.start_time}:00.000Z`;
-            const endTimeISO = `${day.date}T${event.end_time}:00.000Z`;
-
-            await EventAPI.createEvent(newTrip._id, {
-              title: event.title,
-              location: event.location,
-              start_time: startTimeISO,
-              end_time: endTimeISO,
-            });
-          }
-        }
-      }
-      
-      await refreshTrips(); 
+      await refreshTrips();
       navigate(`/trips/${newTrip._id}/itinerary`);
     } catch (err) {
       console.error("Trip creation failed:", err);
@@ -408,10 +164,6 @@ export default function CreateTrip() {
       setIsTripCreating(false);
     }
   };
-
-
-
-  const isAIReadyForSubmission = collectedTripData.aiGeneratedItinerary !== null;
 
   const fieldClass = (hasError) =>
     `${inputClasses} ${hasError ? "ring-red-400 focus:ring-red-500" : ""}`;
@@ -607,7 +359,7 @@ export default function CreateTrip() {
                   key: "ai",
                   icon: Bot,
                   title: "Plan with AI",
-                  body: "Answer a few questions and Mio drafts a day-by-day itinerary you can edit.",
+                  body: "Describe the trip in a sentence and Mio drafts a day-by-day itinerary you can edit.",
                   tag: "Recommended",
                 },
                 {
@@ -642,63 +394,6 @@ export default function CreateTrip() {
           </section>
         )}
 
-        {datesEntered && creationMethod === "ai" && (
-          <section className="flex flex-col">
-            <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-brand-600">
-                <Sparkles className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="font-semibold text-slate-900">Mio, your trip assistant</p>
-                <p className="text-xs text-slate-500">Powered by Google Gemini</p>
-              </div>
-            </div>
-            <div ref={chatContainerRef} className="mt-4 h-[50vh] space-y-3 overflow-y-auto pr-1" aria-live="polite">
-              {chatHistory.map((msg, index) => (
-                <div key={index} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                  <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                      msg.role === "user" ? "rounded-br-sm bg-slate-900 text-white" : "rounded-bl-sm bg-slate-100 text-slate-800"
-                    }`}
-                  >
-                    {msg.text}
-                  </div>
-                </div>
-              ))}
-              {isWaitingForAI && (
-                <div className="flex justify-start">
-                  <div className="flex items-center gap-1 rounded-2xl rounded-bl-sm bg-slate-100 px-4 py-3" aria-label="Mio is typing">
-                    {[0, 150, 300].map((d) => (
-                      <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-slate-400" style={{ animationDelay: `${d}ms` }} />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-            <ErrorBox />
-            <form
-              className="mt-4 flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                processUserResponse();
-              }}
-            >
-              <input
-                type="text"
-                value={currentInput}
-                onChange={(e) => setCurrentInput(e.target.value)}
-                className={inputClasses}
-                placeholder={isAIReadyForSubmission ? "Your itinerary is ready below" : "Type your answer…"}
-                disabled={isWaitingForAI || isAIReadyForSubmission}
-                aria-label="Your answer"
-              />
-              <Button type="submit" size="icon" disabled={isWaitingForAI || isAIReadyForSubmission || !currentInput.trim()} aria-label="Send">
-                <Send className="h-4 w-4" />
-              </Button>
-            </form>
-          </section>
-        )}
-
         {datesEntered && creationMethod === "manual" && (
           <section>
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
@@ -720,7 +415,7 @@ export default function CreateTrip() {
                   Next <ArrowRight className="h-4 w-4" />
                 </Button>
               ) : (
-                <Button onClick={() => handleFinalTripSubmission(true)} disabled={isTripCreating}>
+                <Button onClick={() => handleFinalTripSubmission()} disabled={isTripCreating}>
                   <Plus className="h-4 w-4" /> {isTripCreating ? "Creating…" : "Create trip"}
                 </Button>
               )}
@@ -729,54 +424,6 @@ export default function CreateTrip() {
         )}
       </div>
 
-      {isAIReadyForSubmission && (
-        <section className="mt-6 rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200 sm:p-8">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-            <CheckCircle className="h-5 w-5 text-teal-600" /> Review your trip
-          </h2>
-          <dl className="mt-5 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-            {[
-              ["Trip", collectedTripData.title],
-              ["Destination", collectedTripData.destination],
-              ["Dates", `${collectedTripData.arrival} to ${collectedTripData.departure}`],
-              ["Interests", collectedTripData.interests || "Not specified"],
-              ["Friends", collectedTripData.memberUsernames || "Just you"],
-              ["Budget", collectedTripData.budget ? `$${collectedTripData.budget.toLocaleString()}` : "Not specified"],
-            ].map(([k, v]) => (
-              <div key={k} className="flex gap-3 border-b border-slate-100 pb-2">
-                <dt className="w-24 shrink-0 text-slate-500">{k}</dt>
-                <dd className="font-medium text-slate-900">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <h3 className="mt-8 font-semibold text-slate-900">Draft itinerary</h3>
-          <div className="mt-3 max-h-96 space-y-5 overflow-y-auto pr-1">
-            {collectedTripData.aiGeneratedItinerary &&
-              collectedTripData.aiGeneratedItinerary.map((day, index) => (
-                <div key={index}>
-                  <p className="text-sm">
-                    <span className="font-semibold text-brand-600">Day {index + 1}</span>{" "}
-                    <span className="font-medium text-slate-900">{format(parseISO(day.date), "EEEE, MMMM d")}</span>
-                  </p>
-                  <ul className="mt-2 space-y-2 border-l-2 border-slate-200 pl-4">
-                    {day.events.map((event, eventIndex) => (
-                      <li key={eventIndex} className="text-sm">
-                        <p className="font-medium text-slate-900">{event.title}</p>
-                        <p className="text-slate-500">
-                          {event.start_time} – {event.end_time}
-                          {event.location && ` · ${event.location}`}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-          </div>
-          <Button size="lg" className="mt-6 w-full" onClick={() => handleFinalTripSubmission(false)} disabled={isTripCreating || isWaitingForAI}>
-            <CheckCircle className="h-5 w-5" /> {isTripCreating ? "Creating your trip…" : "Create trip with this itinerary"}
-          </Button>
-        </section>
-      )}
     </main>
   );
 }
