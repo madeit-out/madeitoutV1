@@ -11,6 +11,8 @@ from flask_socketio import SocketIO  # Import SocketIO
 from oauthlib.oauth2 import WebApplicationClient
 from pymongo import MongoClient
 
+from .monitoring import init_sentry
+
 # Initialize SocketIO globally, but without the app instance yet.
 # This instance will be initialized with the app inside create_app().
 socketio = SocketIO()
@@ -28,6 +30,8 @@ google_oauth_client = WebApplicationClient(GOOGLE_CLIENT_ID)
 
 def create_app():
     load_dotenv()
+    # Before Flask() so the SDK can hook request handling. No-op without SENTRY_DSN.
+    init_sentry()
     app = Flask(__name__)
 
     app.config["MONGO_URI"] = os.getenv("MONGO_URI")

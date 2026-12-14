@@ -232,6 +232,13 @@ When CI passes on `main`, the [Deploy workflow](.github/workflows/deploy.yml) tr
 
 A scheduled [Keep alive](.github/workflows/keep-alive.yml) workflow pings `/api/health` every 10 minutes so the free Render instance doesn't sleep between visitors.
 
+### Monitoring
+
+- **Error tracking with Sentry.** Unhandled errors in Flask, Socket.IO handlers and React (including render crashes, caught by an error boundary with a recovery screen) are reported with their stack traces. Every event is tagged with the commit SHA of the running build, frontend source maps are uploaded at build time and never served, and the Deploy workflow marks each release as deployed so Sentry shows which deploy introduced an issue. No personal data is sent: no user info, cookies, request bodies, query strings or local variables, no session replay, and email addresses are masked.
+- **Uptime monitoring.** An external monitor checks `/api/health` (which also pings MongoDB) every 5 minutes and alerts on downtime.
+
+Both are off unless their keys are configured, so local runs and CI never talk to them. Setup steps: [docs/monitoring.md](docs/monitoring.md).
+
 Run the tests locally:
 
 ```bash
@@ -259,7 +266,7 @@ Work in progress, in rough priority order:
 - [x] **Group decisions.** Vote on activities and split expenses, building on the live chat.
 - [x] **Flights and hotels** through Duffel and LiteAPI, replacing the retired Amadeus integration.
 - [ ] **Browser end-to-end tests** with Playwright in the pipeline.
-- [ ] **Error tracking and uptime monitoring.**
+- [x] **Error tracking and uptime monitoring.**
 - [ ] **No cold starts** on the live demo.
 - [ ] **Dark mode and an accessibility pass.**
 

@@ -46,6 +46,18 @@ services:
         sync: false
       - key: LITEAPI_API_KEY
         sync: false
+      # Sentry error tracking (optional; off when unset). See docs/monitoring.md.
+      - key: SENTRY_DSN
+        sync: false
+      - key: VITE_SENTRY_DSN
+        sync: false
+      # Build-time only: uploads frontend source maps for the release.
+      - key: SENTRY_AUTH_TOKEN
+        sync: false
+      - key: SENTRY_ORG
+        sync: false
+      - key: SENTRY_PROJECT
+        sync: false
       # Public URLs (same origin, because Flask serves the built frontend)
       - key: FRONTEND_URL
         value: https://madeitoutv1.onrender.com
