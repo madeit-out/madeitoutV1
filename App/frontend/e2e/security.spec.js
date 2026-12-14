@@ -39,3 +39,12 @@ test('itinerary, map and chat run without CSP violations', async ({ page }) => {
   await expect(chat.getByText(/grabbing a cab to alfama/i)).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
+
+test('flights and hotels search runs without CSP violations', async ({ page }) => {
+  await recordCspViolations(page);
+  await page.goto('/travel?tab=hotels');
+  await page.getByLabel('Add results to').selectOption({ label: 'Tokyo Spring Break' });
+  await page.getByRole('button', { name: /search hotels/i }).click();
+  await expect(page.getByRole('heading', { name: /hotels found/i })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
