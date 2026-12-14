@@ -3,6 +3,8 @@ name: Deploy
 # Deploys to Render only after CI has passed on main, then checks that the
 # new build is actually live. Needs one repository secret:
 #   RENDER_DEPLOY_HOOK_URL  (Render dashboard > service > Settings > Deploy Hook)
+# Optional, for Sentry release tracking (skipped when unset):
+#   secret SENTRY_AUTH_TOKEN, variables SENTRY_ORG and SENTRY_PROJECT
 on:
   workflow_run:
     workflows: [CI]
@@ -57,6 +59,27 @@ jobs:
 
       - name: Smoke test production
         run: .github/scripts/smoke_test.sh "$APP_URL"
+
+      # Errors in Sentry are tagged with the commit SHA (backend reads
+      # RENDER_GIT_COMMIT, the frontend build bakes it in). This marks that
+      # release as deployed, so Sentry shows which deploy introduced an issue.
+      - name: Mark the release deployed in Sentry
+        continue-on-error: true
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+            echo "Sentry is not configured; skipping release tracking."
+            exit 0
+          fi
+          cli="npx --yes @sentry/cli@3"
+          $cli releases new "$DEPLOY_SHA" --project "$SENTRY_PROJECT"
+          $cli releases set-commits "$DEPLOY_SHA" --auto --ignore-missing || \
+            echo "::notice::Connect the GitHub integration in Sentry to link commits to releases."
+          $cli releases finalize "$DEPLOY_SHA"
+          $cli deploys new --release "$DEPLOY_SHA" --env production --url "$APP_URL"
 
       - name: Summary
         if: always()
