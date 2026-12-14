@@ -2,7 +2,10 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { TripAPI, EventAPI, AiAPI } from "../adapters/apiAdapter";
 import { format, parseISO, differenceInDays } from "date-fns";
-import { Calendar, Sparkles, Send, CheckCircle, MapPin, Users, DollarSign, Clock, Bot, Edit3, ArrowRight, Plus } from "lucide-react";
+import { Calendar, Sparkles, Send, CheckCircle, MapPin, Users, DollarSign, Bot, Edit3, ArrowRight, ArrowLeft, Plus, Check } from "lucide-react";
+import { Link } from "react-router-dom";
+import Button from "./ui/Button";
+import { inputClasses } from "./ui/Field";
 import { useUser } from "../context/UserContext";
 
 export default function CreateTrip() {
@@ -39,7 +42,6 @@ export default function CreateTrip() {
   // Common states
   const [isTripCreating, setIsTripCreating] = useState(false);
   const [error, setError] = useState("");
-  const [isLoaded, setIsLoaded] = useState(false);
   const [datesEntered, setDatesEntered] = useState(false);
   const [manualDates, setManualDates] = useState({
     arrival: "",
@@ -49,9 +51,6 @@ export default function CreateTrip() {
 
   const chatContainerRef = useRef(null);
 
-  useEffect(() => {
-    setIsLoaded(true);
-  }, []);
 
   const questionsSequence = [
     {
@@ -410,116 +409,116 @@ export default function CreateTrip() {
     }
   };
 
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      processUserResponse();
-    }
-  };
+
 
   const isAIReadyForSubmission = collectedTripData.aiGeneratedItinerary !== null;
-  const isManualReadyForSubmission = manualCurrentStep === manualSteps.length - 1;
+
+  const fieldClass = (hasError) =>
+    `${inputClasses} ${hasError ? "ring-red-400 focus:ring-red-500" : ""}`;
+  const Label = ({ htmlFor, children }) => (
+    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-slate-700">
+      {children}
+    </label>
+  );
+  const FieldError = ({ children }) =>
+    children ? <p className="mt-1.5 text-sm text-red-600">{children}</p> : null;
+  const IconInput = ({ icon: Icon, children }) => (
+    <div className="relative">
+      <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      {children}
+    </div>
+  );
 
   const renderManualStepContent = () => {
     switch (manualCurrentStep) {
       case 0:
         return (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Trip Title *
-              </label>
+              <Label htmlFor="trip-title">Trip name</Label>
               <input
+                id="trip-title"
                 type="text"
                 name="title"
                 value={manualFormData.title}
                 onChange={handleManualInputChange}
-                className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-gray-900 bg-white ${
-                  manualErrors.title ? 'border-red-500' : 'border-gray-300'
-                }`}
-                placeholder="e.g., Summer Adventure in Paris"
+                className={fieldClass(manualErrors.title)}
+                placeholder="e.g., Summer in Paris"
               />
-              {manualErrors.title && <p className="text-red-500 text-sm mt-1">{manualErrors.title}</p>}
+              <FieldError>{manualErrors.title}</FieldError>
             </div>
-            
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Destination *
-              </label>
-              <div className="relative">
-                <MapPin className="absolute left-3 top-3.5 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
-                  name="destination"
-                  value={manualFormData.destination}
-                  onChange={handleManualInputChange}
-                  className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-gray-900 bg-white ${
-                    manualErrors.destination ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                  placeholder="e.g., Paris, France"
-                />
-              </div>
-              {manualErrors.destination && <p className="text-red-500 text-sm mt-1">{manualErrors.destination}</p>}
+              <Label htmlFor="trip-destination">Destination</Label>
+              {IconInput({
+                icon: MapPin,
+                children: (
+                  <input
+                    id="trip-destination"
+                    type="text"
+                    name="destination"
+                    value={manualFormData.destination}
+                    onChange={handleManualInputChange}
+                    className={`${fieldClass(manualErrors.destination)} pl-9`}
+                    placeholder="e.g., Paris, France"
+                  />
+                ),
+              })}
+              <FieldError>{manualErrors.destination}</FieldError>
             </div>
           </div>
         );
 
       case 1:
         return (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Interests & Activities
-              </label>
+              <Label htmlFor="trip-interests">Interests</Label>
               <textarea
+                id="trip-interests"
                 name="interests"
                 value={manualFormData.interests}
                 onChange={handleManualInputChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all resize-none text-gray-900 bg-white"
+                className={`${inputClasses} resize-none`}
                 rows="3"
-                placeholder="e.g., museums, hiking, food tours, nightlife..."
+                placeholder="e.g., museums, hiking, food tours, nightlife"
               />
             </div>
-            
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Trip Members
-              </label>
-              <div className="relative">
-                <Users className="absolute left-3 top-3.5 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
-                  name="memberUsernames" // CHANGED name
-                  value={manualFormData.memberUsernames} // CHANGED value
-                  onChange={handleManualInputChange}
-                  className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-gray-900 bg-white ${
-                    manualErrors.memberUsernames ? 'border-red-500' : 'border-gray-300' // CHANGED error key
-                  }`}
-                  placeholder="username1, username2, username3" // CHANGED placeholder
-                />
-              </div>
-              {manualErrors.memberUsernames && <p className="text-red-500 text-sm mt-1">{manualErrors.memberUsernames}</p>} {/* CHANGED error key */}
-              <p className="text-gray-500 text-sm mt-1">Separate multiple usernames with commas</p>
+              <Label htmlFor="trip-members">Invite friends</Label>
+              {IconInput({
+                icon: Users,
+                children: (
+                  <input
+                    id="trip-members"
+                    type="text"
+                    name="memberUsernames"
+                    value={manualFormData.memberUsernames}
+                    onChange={handleManualInputChange}
+                    className={`${fieldClass(manualErrors.memberUsernames)} pl-9`}
+                    placeholder="username1, username2"
+                  />
+                ),
+              })}
+              <FieldError>{manualErrors.memberUsernames}</FieldError>
+              <p className="mt-1.5 text-xs text-slate-500">Separate usernames with commas. You can also invite people later.</p>
             </div>
-            
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Budget (Optional)
-              </label>
-              <div className="relative">
-                <DollarSign className="absolute left-3 top-3.5 w-5 h-5 text-gray-400" />
-                <input
-                  type="number"
-                  name="budget"
-                  value={manualFormData.budget}
-                  onChange={handleManualInputChange}
-                  className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-gray-900 bg-white ${
-                    manualErrors.budget ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                  placeholder="1500"
-                />
-              </div>
-              {manualErrors.budget && <p className="text-red-500 text-sm mt-1">{manualErrors.budget}</p>}
+              <Label htmlFor="trip-budget">Budget (optional)</Label>
+              {IconInput({
+                icon: DollarSign,
+                children: (
+                  <input
+                    id="trip-budget"
+                    type="number"
+                    name="budget"
+                    value={manualFormData.budget}
+                    onChange={handleManualInputChange}
+                    className={`${fieldClass(manualErrors.budget)} pl-9`}
+                    placeholder="1500"
+                  />
+                ),
+              })}
+              <FieldError>{manualErrors.budget}</FieldError>
             </div>
           </div>
         );
@@ -529,171 +528,137 @@ export default function CreateTrip() {
     }
   };
 
+  const tripLength =
+    manualDates.arrival && manualDates.departure && new Date(manualDates.departure) > new Date(manualDates.arrival)
+      ? Math.round((new Date(manualDates.departure) - new Date(manualDates.arrival)) / (1000 * 60 * 60 * 24))
+      : null;
+
+  const stage = !datesEntered ? 0 : !creationMethod ? 1 : 2;
+  const stages = ["Dates", "How to plan", "Details"];
+
+  const ErrorBox = () =>
+    error ? (
+      <p role="alert" className="mt-5 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        {error}
+      </p>
+    ) : null;
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F5F5DC] via-[#F5F5DC] to-[#E08544]/20 p-6 font-['Inter'] custom-scrollbar">
-      <div className={`w-full max-w-5xl bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-8 sm:p-10 flex flex-col h-[90vh] transition-all duration-1000 ${
-        isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-      }`}>
-        
-        {/* Enhanced Header */}
-        <div className="text-center mb-10">
-          <div className="flex items-center justify-center mb-6">
-            <div className="w-2 h-12 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full mr-6"></div>
-            <Sparkles className="w-10 h-10 text-[#E08544] mr-4" />
-            <h1 className="text-5xl sm:text-6xl font-black text-black leading-tight tracking-tight">
-              Plan Your Trip
-            </h1>
-            <Sparkles className="w-10 h-10 text-[#E08544] ml-4" />
-            <div className="w-2 h-12 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full ml-6"></div>
-          </div>
-          <p className="text-xl text-black leading-relaxed font-semibold max-w-2xl mx-auto">
-            Create your perfect trip with AI assistance or manual planning
-          </p>
-        </div>
+    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+      <Link to="/dashboard" className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-900">
+        <ArrowLeft className="h-4 w-4" /> All trips
+      </Link>
+      <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Plan a new trip</h1>
+      <p className="mt-1 text-slate-600">Start from scratch, or let AI draft a day-by-day plan for you.</p>
 
+      <ol className="mt-6 flex items-center gap-2 text-sm" aria-label="Progress">
+        {stages.map((label, i) => (
+          <li key={label} className="flex items-center gap-2">
+            <span
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
+                i < stage ? "bg-teal-600 text-white" : i === stage ? "bg-slate-900 text-white" : "bg-slate-200 text-slate-500"
+              }`}
+              aria-current={i === stage ? "step" : undefined}
+            >
+              {i < stage ? <Check className="h-3.5 w-3.5" /> : i + 1}
+            </span>
+            <span className={i === stage ? "font-medium text-slate-900" : "text-slate-500"}>{label}</span>
+            {i < stages.length - 1 && <span className="mx-1 h-px w-6 bg-slate-300 sm:w-10" />}
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-6 rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200 sm:p-8">
         {!datesEntered && (
-          /* Initial Date Selection */
-          <div className="flex-1 flex flex-col justify-center">
-            <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-10 transition-all duration-500 hover:shadow-3xl">
-              <div className="flex items-center justify-center mb-8">
-                <div className="w-1 h-8 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full mr-4"></div>
-                <Calendar className="w-8 h-8 text-[#416B6B] mr-3" />
-                <h2 className="text-3xl font-black text-black tracking-tight">
-                  Select Your Travel Dates
-                </h2>
+          <section>
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+              <Calendar className="h-5 w-5 text-slate-400" /> When are you going?
+            </h2>
+            <div className="mt-5 grid gap-5 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="trip-arrival">Start date</Label>
+                <input id="trip-arrival" type="date" name="arrival" value={manualDates.arrival} onChange={handleManualDateChange} className={inputClasses} required />
               </div>
-              
-              <div className="space-y-8">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                  <div className="group">
-                    <label className="block text-sm font-bold text-black tracking-wide mb-3">
-                      Arrival Date
-                    </label>
-                    <input
-                      type="date"
-                      name="arrival"
-                      value={manualDates.arrival}
-                      onChange={handleManualDateChange}
-                      className="w-full px-6 py-5 bg-white/90 text-black placeholder-black/40 border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm group-hover:border-[#E08544]/50"
-                      required
-                    />
-                  </div>
-                  <div className="group">
-                    <label className="block text-sm font-bold text-black tracking-wide mb-3">
-                      Departure Date
-                    </label>
-                    <input
-                      type="date"
-                      name="departure"
-                      value={manualDates.departure}
-                      onChange={handleManualDateChange}
-                      className="w-full px-6 py-5 bg-white/90 text-black placeholder-black/40 border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm group-hover:border-[#E08544]/50"
-                      required
-                    />
-                  </div>
-                </div>
-
-                {manualDates.arrival && manualDates.departure && new Date(manualDates.departure) > new Date(manualDates.arrival) && (
-                  <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6">
-                    <p className="text-blue-800 font-semibold">
-                      Trip duration: {Math.ceil((new Date(manualDates.departure) - new Date(manualDates.arrival)) / (1000 * 60 * 60 * 24))} days
-                    </p>
-                  </div>
-                )}
-
-                {error && (
-                  <div className="bg-red-50 border-l-4 border-red-400 p-6 rounded-2xl">
-                    <p className="text-red-700 text-base font-semibold">{error}</p>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleStartPlanning}
-                  className="group relative overflow-hidden w-full bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold px-8 py-6 rounded-2xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30 tracking-wide uppercase text-lg"
-                >
-                  <span className="relative z-10 flex items-center justify-center">
-                    <ArrowRight className="w-6 h-6 mr-3" />
-                    Continue to Trip Planning
-                  </span>
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-                </button>
+              <div>
+                <Label htmlFor="trip-departure">End date</Label>
+                <input id="trip-departure" type="date" name="departure" value={manualDates.departure} onChange={handleManualDateChange} className={inputClasses} required />
               </div>
             </div>
-          </div>
+            {tripLength && (
+              <p className="mt-4 text-sm text-slate-600">
+                That's a <span className="font-semibold text-slate-900">{tripLength}-night</span> trip.
+              </p>
+            )}
+            <ErrorBox />
+            <div className="mt-6 flex justify-end">
+              <Button onClick={handleStartPlanning}>
+                Continue <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </section>
         )}
 
         {datesEntered && !creationMethod && (
-          /* Method Selection */
-          <div className="flex-1 flex flex-col justify-center">
-            <div className="text-center mb-10">
-              <h2 className="text-4xl font-black text-black mb-4">Choose Your Planning Method</h2>
-              <p className="text-lg text-black/80 font-semibold">How would you like to create your trip?</p>
+          <section>
+            <h2 className="text-lg font-semibold text-slate-900">How do you want to plan it?</h2>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {[
+                {
+                  key: "ai",
+                  icon: Bot,
+                  title: "Plan with AI",
+                  body: "Answer a few questions and Mio drafts a day-by-day itinerary you can edit.",
+                  tag: "Recommended",
+                },
+                {
+                  key: "manual",
+                  icon: Edit3,
+                  title: "Plan it myself",
+                  body: "Name the trip, invite friends, and add events as you go.",
+                },
+              ].map(({ key, icon: Icon, title, body, tag }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => selectCreationMethod(key)}
+                  className="group flex flex-col items-start rounded-xl p-5 text-left ring-1 ring-slate-200 transition hover:bg-slate-50 hover:ring-brand-400"
+                >
+                  <span className="flex w-full items-center justify-between">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    {tag && <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-700">{tag}</span>}
+                  </span>
+                  <span className="mt-4 font-semibold text-slate-900">{title}</span>
+                  <span className="mt-1 text-sm text-slate-600">{body}</span>
+                </button>
+              ))}
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-              {/* AI Option */}
-              <div 
-                onClick={() => selectCreationMethod('ai')}
-                className="group cursor-pointer bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-8 transition-all duration-500 hover:shadow-3xl hover:scale-105 hover:bg-gradient-to-br from-[#E08544]/10 to-[#416B6B]/10"
-              >
-                <div className="text-center">
-                  <div className="w-16 h-16 bg-gradient-to-br from-[#E08544] to-[#416B6B] rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
-                    <Bot className="w-8 h-8 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-black text-black mb-4">AI-Powered Planning</h3>
-                  <p className="text-black/70 font-medium mb-6 leading-relaxed">
-                    Let Mio, your AI assistant, create a personalized itinerary based on your preferences and interests.
-                  </p>
-                  <div className="space-y-2 text-sm text-black/60 font-medium">
-                    <p>✨ Personalized recommendations</p>
-                    <p>🗓️ Complete day-by-day itinerary</p>
-                    <p>🎯 Based on your interests</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Manual Option */}
-              <div 
-                onClick={() => selectCreationMethod('manual')}
-                className="group cursor-pointer bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-8 transition-all duration-500 hover:shadow-3xl hover:scale-105 hover:bg-gradient-to-br from-[#416B6B]/10 to-[#E08544]/10"
-              >
-                <div className="text-center">
-                  <div className="w-16 h-16 bg-gradient-to-br from-[#416B6B] to-[#E08544] rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
-                    <Edit3 className="w-8 h-8 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-black text-black mb-4">Manual Planning</h3>
-                  <p className="text-black/70 font-medium mb-6 leading-relaxed">
-                    Create your trip manually with full control over every detail. Add your own events later.
-                  </p>
-                  <div className="space-y-2 text-sm text-black/60 font-medium">
-                    <p>⚡ Quick setup</p>
-                    <p>🎯 Full control</p>
-                    <p>📝 Add events later</p>
-                  </div>
-                </div>
-              </div>
+            <div className="mt-6">
+              <Button variant="ghost" size="sm" onClick={() => setDatesEntered(false)}>
+                <ArrowLeft className="h-4 w-4" /> Change dates
+              </Button>
             </div>
-          </div>
+          </section>
         )}
 
-        {datesEntered && creationMethod === 'ai' && (
-          /* AI Chat Interface */
-          <>
-            <div
-              ref={chatContainerRef}
-              className="flex-1 overflow-y-auto p-6 space-y-6 bg-white/95 backdrop-blur-md rounded-2xl shadow-inner border border-white/30 mb-8 custom-scrollbar"
-            >
+        {datesEntered && creationMethod === "ai" && (
+          <section className="flex flex-col">
+            <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                <Sparkles className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="font-semibold text-slate-900">Mio, your trip assistant</p>
+                <p className="text-xs text-slate-500">Powered by Google Gemini</p>
+              </div>
+            </div>
+            <div ref={chatContainerRef} className="mt-4 h-[50vh] space-y-3 overflow-y-auto pr-1" aria-live="polite">
               {chatHistory.map((msg, index) => (
-                <div
-                  key={index}
-                  className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                >
+                <div key={index} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                   <div
-                    className={`max-w-[80%] p-6 rounded-2xl shadow-lg font-semibold transition-all duration-300 ${
-                      msg.role === "user"
-                        ? "bg-gradient-to-r from-[#416B6B] to-[#416B6B]/90 text-white"
-                        : "bg-gradient-to-r from-[#E08544] to-[#E08544]/90 text-white"
+                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                      msg.role === "user" ? "rounded-br-sm bg-slate-900 text-white" : "rounded-bl-sm bg-slate-100 text-slate-800"
                     }`}
                   >
                     {msg.text}
@@ -702,287 +667,116 @@ export default function CreateTrip() {
               ))}
               {isWaitingForAI && (
                 <div className="flex justify-start">
-                  <div className="max-w-[80%] p-6 rounded-2xl shadow-lg bg-[#416B6B]/10 border border-[#416B6B]/20 flex items-center">
-                    <div className="animate-spin rounded-full h-6 w-6 border-2 border-[#416B6B]/20 border-t-[#E08544] mr-4"></div>
-                    <span className="text-black font-semibold">Mio is thinking...</span>
+                  <div className="flex items-center gap-1 rounded-2xl rounded-bl-sm bg-slate-100 px-4 py-3" aria-label="Mio is typing">
+                    {[0, 150, 300].map((d) => (
+                      <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-slate-400" style={{ animationDelay: `${d}ms` }} />
+                    ))}
                   </div>
                 </div>
               )}
             </div>
-
-            {/* Input Area */}
-            <div className="flex gap-4">
+            <ErrorBox />
+            <form
+              className="mt-4 flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                processUserResponse();
+              }}
+            >
               <input
                 type="text"
                 value={currentInput}
                 onChange={(e) => setCurrentInput(e.target.value)}
-                onKeyPress={handleKeyPress}
-                className="flex-1 px-6 py-5 bg-white/90 text-black placeholder-black/40 border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm"
-                placeholder="Type your answer here..."
+                className={inputClasses}
+                placeholder={isAIReadyForSubmission ? "Your itinerary is ready below" : "Type your answer…"}
                 disabled={isWaitingForAI || isAIReadyForSubmission}
+                aria-label="Your answer"
               />
-              <button
-                type="button"
-                onClick={processUserResponse}
-                disabled={isWaitingForAI || isAIReadyForSubmission || !currentInput.trim()}
-                className="group relative overflow-hidden px-8 py-5 bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold rounded-2xl hover:shadow-xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+              <Button type="submit" size="icon" disabled={isWaitingForAI || isAIReadyForSubmission || !currentInput.trim()} aria-label="Send">
+                <Send className="h-4 w-4" />
+              </Button>
+            </form>
+          </section>
+        )}
+
+        {datesEntered && creationMethod === "manual" && (
+          <section>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Step {manualCurrentStep + 1} of {manualSteps.length}
+            </p>
+            <h2 className="mt-1 text-lg font-semibold text-slate-900">{manualSteps[manualCurrentStep].title}</h2>
+            <p className="text-sm text-slate-600">{manualSteps[manualCurrentStep].description}</p>
+            <div className="mt-5">{renderManualStepContent()}</div>
+            <ErrorBox />
+            <div className="mt-8 flex justify-between gap-2">
+              <Button
+                variant="ghost"
+                onClick={() => (manualCurrentStep === 0 ? setCreationMethod(null) : handleManualPrevious())}
               >
-                <span className="relative z-10">
-                  <Send className="w-6 h-6" />
-                </span>
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500" />
-              </button>
-            </div>
-          </>
-        )}
-
-        {datesEntered && creationMethod === 'manual' && (
-          /* Manual Form Interface */
-          <div className="flex-1 flex flex-col">
-            {/* Progress Indicator */}
-            <div className="mb-8">
-              <div className="flex items-center justify-between mb-4">
-                {manualSteps.map((step, index) => (
-                  <div key={index} className="flex items-center">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all ${
-                      index <= manualCurrentStep 
-                        ? 'bg-[#416B6B] text-white' 
-                        : 'bg-gray-200 text-gray-500'
-                    }`}>
-                      {index < manualCurrentStep ? (
-                        <CheckCircle className="w-5 h-5" />
-                      ) : (
-                        index + 1
-                      )}
-                    </div>
-                    {index < manualSteps.length - 1 && (
-                      <div className={`w-12 h-1 mx-2 transition-all ${
-                        index < manualCurrentStep ? 'bg-[#416B6B]' : 'bg-gray-200'
-                      }`} />
-                    )}
-                  </div>
-                ))}
-              </div>
-              <div className="text-center">
-                <h2 className="text-2xl font-bold text-black">{manualSteps[manualCurrentStep].title}</h2>
-                <p className="text-black/70 text-sm font-medium">{manualSteps[manualCurrentStep].description}</p>
-              </div>
-            </div>
-
-            {/* Form Content */}
-            <div className="flex-1 bg-white/95 backdrop-blur-md rounded-2xl shadow-inner border border-white/30 p-8">
-              {renderManualStepContent()}
-
-              {/* Error Messages */}
-              {error && (
-                <div className="mt-6 bg-red-50 border border-red-200 rounded-xl p-4">
-                  <p className="text-red-700 text-sm font-semibold">{error}</p>
-                </div>
-              )}
-
-              {/* Navigation Buttons */}
-              <div className="flex justify-between mt-8">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (manualCurrentStep === 0) {
-                      setCreationMethod(null);
-                    } else {
-                      handleManualPrevious();
-                    }
-                  }}
-                  className="px-6 py-3 border-2 border-[#416B6B]/30 text-[#416B6B] rounded-xl font-semibold hover:bg-[#416B6B]/10 transition-colors"
-                >
-                  {manualCurrentStep === 0 ? 'Back to Options' : 'Previous'}
-                </button>
-                
-                {manualCurrentStep < manualSteps.length - 1 ? (
-                  <button
-                    type="button"
-                    onClick={handleManualNext}
-                    className="px-8 py-3 bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white rounded-xl font-semibold hover:shadow-lg transition-all flex items-center"
-                  >
-                    Next
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleFinalTripSubmission(true)}
-                    disabled={isTripCreating}
-                    className="px-8 py-3 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
-                  >
-                    {isTripCreating ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
-                        Creating...
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="w-4 h-4 mr-2" />
-                        Create Trip
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Trip Summary Preview */}
-            {isManualReadyForSubmission && (manualFormData.title || manualFormData.destination) && (
-              <div className="mt-6 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-white/30 p-6">
-                <h3 className="text-lg font-bold text-black mb-4 flex items-center">
-                  <CheckCircle className="w-5 h-5 text-[#416B6B] mr-2" />
-                  Trip Summary
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                  {manualFormData.title && (
-                    <div className="bg-white/60 rounded-xl p-4 border border-white/40">
-                      <span className="text-black/60 font-medium">Title:</span>
-                      <p className="font-semibold text-black">{manualFormData.title}</p>
-                    </div>
-                  )}
-                  {manualFormData.destination && (
-                    <div className="bg-white/60 rounded-xl p-4 border border-white/40">
-                      <span className="text-black/60 font-medium">Destination:</span>
-                      <p className="font-semibold text-black">{manualFormData.destination}</p>
-                    </div>
-                  )}
-                  <div className="bg-white/60 rounded-xl p-4 border border-white/40">
-                    <span className="text-black/60 font-medium">Dates:</span>
-                    <p className="font-semibold text-black">{manualDates.arrival} to {manualDates.departure}</p>
-                  </div>
-                  {manualFormData.memberUsernames && ( // CHANGED conditional
-                    <div className="bg-white/60 rounded-xl p-4 border border-white/40">
-                      <span className="text-black/60 font-medium">Members:</span>
-                      <p className="font-semibold text-black">{manualFormData.memberUsernames}</p> // CHANGED displayed data
-                    </div>
-                  )}
-                  {manualFormData.budget && (
-                    <div className="bg-white/60 rounded-xl p-4 border border-white/40">
-                      <span className="text-black/60 font-medium">Budget:</span>
-                      <p className="font-semibold text-black">${parseFloat(manualFormData.budget).toLocaleString()}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {isAIReadyForSubmission && (
-          /* AI Trip Review & Creation */
-          <div className="mt-8 bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-10 max-h-[60vh] overflow-y-auto custom-scrollbar">
-            <div className="flex items-center justify-center mb-8">
-              <div className="w-1 h-8 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full mr-4"></div>
-              <CheckCircle className="w-8 h-8 text-[#416B6B] mr-3" />
-              <h3 className="text-3xl font-black text-black tracking-tight">
-                Review Your Adventure
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-              <div className="space-y-4">
-                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-white/40">
-                  <div className="flex items-center mb-3">
-                    <Sparkles className="w-5 h-5 text-[#E08544] mr-2" />
-                    <span className="text-sm font-bold text-black tracking-wide">Title:</span>
-                  </div>
-                  <p className="text-lg text-black font-semibold">{collectedTripData.title}</p>
-                </div>
-                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-white/40">
-                  <div className="flex items-center mb-3">
-                    <MapPin className="w-5 h-5 text-[#416B6B] mr-2" />
-                    <span className="text-sm font-bold text-black tracking-wide">Destination:</span>
-                  </div>
-                  <p className="text-lg text-black font-semibold">{collectedTripData.destination}</p>
-                </div>
-                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-white/40">
-                  <div className="flex items-center mb-3">
-                    <Clock className="w-5 h-5 text-[#E08544] mr-2" />
-                    <span className="text-sm font-bold text-black tracking-wide">Dates:</span>
-                  </div>
-                  <p className="text-lg text-black font-semibold">
-                    {collectedTripData.arrival} to {collectedTripData.departure}
-                  </p>
-                </div>
-              </div>
-              
-              <div className="space-y-4">
-                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-white/40">
-                  <div className="flex items-center mb-3">
-                    <Sparkles className="w-5 h-5 text-[#416B6B] mr-2" />
-                    <span className="text-sm font-bold text-black tracking-wide">Interests:</span>
-                  </div>
-                  <p className="text-lg text-black font-semibold">{collectedTripData.interests || "N/A"}</p>
-                </div>
-                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-white/40">
-                  <div className="flex items-center mb-3">
-                    <Users className="w-5 h-5 text-[#E0854B] mr-2" />
-                    <span className="text-sm font-bold text-black tracking-wide">Members:</span>
-                  </div>
-                  <p className="text-lg text-black font-semibold">{collectedTripData.memberUsernames || "Just you"}</p> {/* CHANGED displayed data */}
-                </div>
-                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-white/40">
-                  <div className="flex items-center mb-3">
-                    <DollarSign className="w-5 h-5 text-[#416B6B] mr-2" />
-                    <span className="text-sm font-bold text-black tracking-wide">Budget:</span>
-                  </div>
-                  <p className="text-lg text-black font-semibold">
-                    {collectedTripData.budget ? `${collectedTripData.budget.toLocaleString()}` : "Not specified"}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="mb-8">
-              <h4 className="text-2xl font-black text-black mb-6 flex items-center">
-                <div className="w-1 h-6 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full mr-3"></div>
-                Generated Itinerary:
-              </h4>
-              <div className="space-y-6 max-h-64 overflow-y-auto custom-scrollbar">
-                {collectedTripData.aiGeneratedItinerary && collectedTripData.aiGeneratedItinerary.map((day, index) => (
-                  <div key={index} className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 border border-white/50 shadow-lg">
-                    <p className="text-lg font-black text-[#416B6B] mb-4 flex items-center">
-                      <div className="w-1 h-4 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full mr-3"></div>
-                      Day {index + 1}: {format(parseISO(day.date), "PPPP")}
-                    </p>
-                    <div className="space-y-3">
-                      {day.events.map((event, eventIndex) => (
-                        <div key={eventIndex} className="pl-6 border-l-2 border-[#E08544]/40 bg-white/40 rounded-xl p-4">
-                          <p className="text-base font-bold text-black mb-1">{event.title}</p>
-                          <p className="text-sm text-black/70 font-semibold">
-                            {event.start_time} - {event.end_time} • {event.location}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <button
-              onClick={() => handleFinalTripSubmission(false)}
-              disabled={isTripCreating || isWaitingForAI}
-              className="group relative overflow-hidden w-full bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold px-8 py-6 rounded-2xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none tracking-wide uppercase text-lg"
-            >
-              {isTripCreating ? (
-                <div className="flex justify-center items-center">
-                  <div className="animate-spin rounded-full h-6 w-6 border-2 border-white/30 border-t-white mr-4"></div>
-                  Creating Your Adventure...
-                </div>
+                <ArrowLeft className="h-4 w-4" /> Back
+              </Button>
+              {manualCurrentStep < manualSteps.length - 1 ? (
+                <Button onClick={handleManualNext}>
+                  Next <ArrowRight className="h-4 w-4" />
+                </Button>
               ) : (
-                <span className="relative z-10 flex items-center justify-center">
-                  <CheckCircle className="w-6 h-6 mr-3" />
-                  Create Trip
-                </span>
+                <Button onClick={() => handleFinalTripSubmission(true)} disabled={isTripCreating}>
+                  <Plus className="h-4 w-4" /> {isTripCreating ? "Creating…" : "Create trip"}
+                </Button>
               )}
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-            </button>
-          </div>
+            </div>
+          </section>
         )}
       </div>
-    </div>
+
+      {isAIReadyForSubmission && (
+        <section className="mt-6 rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200 sm:p-8">
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+            <CheckCircle className="h-5 w-5 text-teal-600" /> Review your trip
+          </h2>
+          <dl className="mt-5 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+            {[
+              ["Trip", collectedTripData.title],
+              ["Destination", collectedTripData.destination],
+              ["Dates", `${collectedTripData.arrival} to ${collectedTripData.departure}`],
+              ["Interests", collectedTripData.interests || "Not specified"],
+              ["Friends", collectedTripData.memberUsernames || "Just you"],
+              ["Budget", collectedTripData.budget ? `$${collectedTripData.budget.toLocaleString()}` : "Not specified"],
+            ].map(([k, v]) => (
+              <div key={k} className="flex gap-3 border-b border-slate-100 pb-2">
+                <dt className="w-24 shrink-0 text-slate-500">{k}</dt>
+                <dd className="font-medium text-slate-900">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <h3 className="mt-8 font-semibold text-slate-900">Draft itinerary</h3>
+          <div className="mt-3 max-h-96 space-y-5 overflow-y-auto pr-1">
+            {collectedTripData.aiGeneratedItinerary &&
+              collectedTripData.aiGeneratedItinerary.map((day, index) => (
+                <div key={index}>
+                  <p className="text-sm">
+                    <span className="font-semibold text-brand-600">Day {index + 1}</span>{" "}
+                    <span className="font-medium text-slate-900">{format(parseISO(day.date), "EEEE, MMMM d")}</span>
+                  </p>
+                  <ul className="mt-2 space-y-2 border-l-2 border-slate-200 pl-4">
+                    {day.events.map((event, eventIndex) => (
+                      <li key={eventIndex} className="text-sm">
+                        <p className="font-medium text-slate-900">{event.title}</p>
+                        <p className="text-slate-500">
+                          {event.start_time} – {event.end_time}
+                          {event.location && ` · ${event.location}`}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+          </div>
+          <Button size="lg" className="mt-6 w-full" onClick={() => handleFinalTripSubmission(false)} disabled={isTripCreating || isWaitingForAI}>
+            <CheckCircle className="h-5 w-5" /> {isTripCreating ? "Creating your trip…" : "Create trip with this itinerary"}
+          </Button>
+        </section>
+      )}
+    </main>
   );
 }

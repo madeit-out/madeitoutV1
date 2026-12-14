@@ -1,11 +1,10 @@
 import SignIn from "../components/SignIn";
-import UnauthenticatedHeader from "../components/UnauthenticatedHeader";
+import AuthLayout from "../components/AuthLayout";
 
 export default function SigninPage() {
   return (
-    <div className="min-h-screen bg-[#012A3D] text-white">
-      <UnauthenticatedHeader />
+    <AuthLayout>
       <SignIn />
-    </div>
+    </AuthLayout>
   );
 }

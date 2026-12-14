@@ -60,6 +60,15 @@ export const AuthAPI = {
     return res.data;
   },
 
+  // Starts a private guest session pre-filled with sample trips.
+  startDemo: async () => {
+    const res = await api.post("/auth/demo");
+    if (res.data.access_token) {
+      localStorage.setItem("token", res.data.access_token);
+    }
+    return res.data;
+  },
+
   getUser: async () => {
     const res = await api.get("/auth/me");
     return res.data;

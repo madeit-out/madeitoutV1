@@ -30,33 +30,42 @@ export const UserProvider = ({ children }) => {
     }
   }, [user]);
 
-  // Load user on mount
-  useEffect(() => {
-    const loadUser = async () => {
-      const token = localStorage.getItem("token");
+  // Load (or reload) the signed-in user from the stored token.
+  const refreshUser = useCallback(async () => {
+    const token = localStorage.getItem("token");
 
-      if (!token) {
-        setLoadingUser(false);
-        setUser(null);
-        setTrips([]); // Clear trips when no user
-        return;
-      }
+    if (!token) {
+      setUser(null);
+      setTrips([]);
+      setLoadingUser(false);
+      return null;
+    }
 
-      try {
-        const data = await AuthAPI.getUser();
-        setUser(data);
-      } catch (err) {
-        console.error("UserContext Error: Failed to fetch user:", err);
-        localStorage.removeItem("token");
-        setUser(null);
-        setTrips([]); // Clear trips on auth error
-      } finally {
-        setLoadingUser(false);
-      }
-    };
-
-    loadUser();
+    setLoadingUser(true);
+    try {
+      const data = await AuthAPI.getUser();
+      setUser(data);
+      return data;
+    } catch (err) {
+      console.error("UserContext Error: Failed to fetch user:", err);
+      localStorage.removeItem("token");
+      setUser(null);
+      setTrips([]);
+      return null;
+    } finally {
+      setLoadingUser(false);
+    }
   }, []);
+
+  const signOut = useCallback(() => {
+    AuthAPI.logout();
+    setUser(null);
+    setTrips([]);
+  }, []);
+
+  useEffect(() => {
+    refreshUser();
+  }, [refreshUser]);
 
   // Fetch trips when user is set
   useEffect(() => {
@@ -74,6 +83,8 @@ export const UserProvider = ({ children }) => {
     trips,
     loadingTrips,
     refreshTrips: fetchTrips,
+    refreshUser,
+    signOut,
   };
 
   return (

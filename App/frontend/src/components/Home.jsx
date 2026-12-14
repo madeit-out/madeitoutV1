@@ -1,146 +1,199 @@
-import React, { useState, useEffect } from "react";
+import {
+  CalendarDays,
+  MessageCircle,
+  Sparkles,
+  Wallet,
+  Plane,
+  Hotel,
+  UtensilsCrossed,
+  ArrowRight,
+  Github,
+} from "lucide-react";
 import Family from "../images/Family.png";
+import Button from "./ui/Button";
+import Logo from "./ui/Logo";
+import { AvatarStack } from "./ui/Avatar";
+import useStartDemo from "../hooks/useStartDemo";
 
-export default function Home() {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [currentFeature, setCurrentFeature] = useState(0);
+const REPO_URL = "https://github.com/madeit-out/madeitoutV1";
 
-  const features = [
-    "Real-time collaboration",
-    "Intelligent itinerary management", 
-    "Seamless expense tracking",
-    "Professional trip coordination"
-  ];
+const features = [
+  {
+    icon: CalendarDays,
+    title: "One shared itinerary",
+    body: "Flights, stays and plans for every day, visible to everyone on the trip. No more digging through screenshots.",
+  },
+  {
+    icon: Sparkles,
+    title: "AI trip ideas",
+    body: "Describe the vibe and get a day-by-day plan to start from, powered by Google Gemini.",
+  },
+  {
+    icon: MessageCircle,
+    title: "Group chat per trip",
+    body: "Each trip gets its own real-time chat, so decisions stay next to the plan.",
+  },
+  {
+    icon: Wallet,
+    title: "Budget at a glance",
+    body: "Costs roll up from each event, so the group knows what the trip really costs.",
+  },
+];
 
-  useEffect(() => {
-    setIsLoaded(true);
-    
-    const interval = setInterval(() => {
-      setCurrentFeature((prev) => (prev + 1) % features.length);
-    }, 3000);
+const steps = [
+  ["Create a trip", "Pick dates and a destination, or let AI draft the first version."],
+  ["Invite your people", "Add friends by username. Everyone sees the same plan."],
+  ["Build it together", "Add events, talk it through in chat, and go."],
+];
 
-    return () => clearInterval(interval);
-  }, []);
-
+function DemoButton({ size = "lg", className = "" }) {
+  const { startDemo, starting, error } = useStartDemo();
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      {/* Background with enhanced overlay */}
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${Family})` }}
-      />
-      
-      {/* Enhanced gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-br from-black/70 via-black/50 to-black/80" />
-      
-      {/* Animated background elements */}
-      <div className="absolute inset-0">
-        <div className="absolute top-20 left-20 w-32 h-32 bg-[#E08544]/10 rounded-full blur-xl animate-pulse" />
-        <div className="absolute bottom-20 right-20 w-40 h-40 bg-[#416B6B]/10 rounded-full blur-xl animate-pulse delay-1000" />
-        <div className="absolute top-1/2 left-1/4 w-24 h-24 bg-[#F5F5DC]/5 rounded-full blur-lg animate-pulse delay-500" />
+    <div className={className}>
+      <Button size={size} onClick={startDemo} disabled={starting} className="w-full sm:w-auto">
+        {starting ? "Setting up your demo…" : "Try the live demo"}
+        {!starting && <ArrowRight className="h-4 w-4" />}
+      </Button>
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+function HeroPreview() {
+  const items = [
+    { icon: Plane, time: "10:30", title: "Fly JFK to LIS", meta: "$420" },
+    { icon: Hotel, time: "15:00", title: "Check in, Alfama", meta: "$540" },
+    { icon: UtensilsCrossed, time: "20:00", title: "Dinner in Chiado", meta: "$85" },
+  ];
+  return (
+    <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+      <div className="overflow-hidden rounded-2xl shadow-pop ring-1 ring-slate-900/5">
+        <img src={Family} alt="Family walking on a beach" className="h-72 w-full object-cover sm:h-96" />
       </div>
 
-      {/* Main content */}
-      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center py-16 px-8">
-        <div className="text-center max-w-7xl mx-auto">
-          {/* Animated logo/brand section */}
-          <div className={`transition-all duration-1000 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-[#E08544] to-[#416B6B] rounded-2xl mb-8 shadow-2xl">
-              <span className="text-2xl font-black text-white">M</span>
-            </div>
+      <div className="absolute -bottom-10 left-4 right-4 rounded-xl bg-white p-4 shadow-pop ring-1 ring-slate-900/5 sm:left-auto sm:right-6 sm:w-80">
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Day 1 · Lisbon</p>
+            <p className="font-semibold text-slate-900">Lisbon Long Weekend</p>
           </div>
-
-          {/* Enhanced main heading with staggered animation */}
-          <h1 className={`transition-all duration-1000 delay-300 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <span className="block text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black mb-4 text-[#F5F5DC] leading-tight tracking-tight">
-              Effortless Group Travel.
-            </span>
-            <span className="block text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-[#E08544] leading-tight tracking-tight">
-              Finally.
-            </span>
-          </h1>
-
-          {/* Enhanced description with fade-in animation */}
-          <div className={`transition-all duration-1000 delay-500 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <p className="text-xl sm:text-2xl md:text-3xl text-gray-200 mb-8 max-w-5xl mx-auto leading-relaxed font-light">
-              <strong className="text-[#F5F5DC] font-semibold">Made It Out</strong>{" "}
-              transforms chaotic group coordination into seamless travel
-              experiences. Our comprehensive platform eliminates the frustration of
-              endless message threads and scattered planning.
-            </p>
-          </div>
-
-          {/* Animated value proposition */}
-          <div className={`transition-all duration-1000 delay-700 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <p className="text-lg sm:text-xl md:text-2xl text-gray-300 mb-12 max-w-4xl mx-auto leading-relaxed font-light">
-              From concept to itinerary, we orchestrate every detail so you can
-              focus on what matters most—
-              <span className="text-[#E08544] font-medium">
-                {" "}
-                creating extraordinary memories together
-              </span>
-              .
-            </p>
-          </div>
-
-          {/* Enhanced CTA button with hover effects */}
-          <div className={`transition-all duration-1000 delay-900 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <div className="flex items-center justify-center mb-16">
-              <a
-                href="/signup"
-                className="group relative overflow-hidden text-white text-xl sm:text-2xl font-semibold uppercase
-                         py-4 px-10 rounded-xl border-2 border-[#E08544]/50
-                         bg-gradient-to-r from-[#E08544] to-[#E08544]/90 hover:from-[#416B6B] hover:to-[#416B6B]/90
-                         transition-all duration-500 ease-out
-                         shadow-2xl hover:shadow-[#416B6B]/25 transform hover:scale-105 hover:-translate-y-1
-                         focus:outline-none focus:ring-4 focus:ring-[#416B6B]/50 focus:ring-offset-2 focus:ring-offset-black/50
-                         !no-underline backdrop-blur-sm"
-              >
-                <span className="relative z-10">Start Planning Today</span>
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-              </a>
-            </div>
-          </div>
-
-          {/* Animated feature highlights */}
-          <div className={`transition-all duration-1000 delay-1100 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <div className="pt-12 border-t border-gray-400/30">
-              <div className="flex flex-col items-center space-y-4">
-                <p className="text-sm sm:text-base text-gray-400 max-w-2xl leading-relaxed">
-                  Trusted by travel enthusiasts worldwide • 
-                  <span className="text-[#E08544] font-medium transition-all duration-500">
-                    {" "}{features[currentFeature]}
-                  </span>
-                </p>
-                
-                {/* Feature indicators */}
-                <div className="flex space-x-2">
-                  {features.map((_, index) => (
-                    <div
-                      key={index}
-                      className={`w-2 h-2 rounded-full transition-all duration-500 ${
-                        index === currentFeature 
-                          ? 'bg-[#E08544] scale-125' 
-                          : 'bg-gray-500/50'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Scroll indicator */}
-          <div className={`absolute bottom-8 left-1/2 transform -translate-x-1/2 transition-all duration-1000 delay-1300 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <div className="flex flex-col items-center space-y-2">
-              <span className="text-xs text-gray-400 uppercase tracking-wider">Scroll to explore</span>
-              <div className="w-6 h-10 border-2 border-gray-400/50 rounded-full flex justify-center">
-                <div className="w-1 h-3 bg-[#E08544] rounded-full mt-2 animate-bounce" />
-              </div>
-            </div>
-          </div>
+          <AvatarStack names={["Guest", "Jordan", "Priya"]} />
         </div>
+        <ul className="space-y-2">
+          {items.map(({ icon: Icon, time, title, meta }) => (
+            <li key={title} className="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-brand-100 text-brand-700">
+                <Icon className="h-4 w-4" />
+              </span>
+              <span className="flex-1 text-sm">
+                <span className="block font-medium text-slate-900">{title}</span>
+                <span className="text-xs text-slate-500">{time}</span>
+              </span>
+              <span className="text-xs font-medium text-slate-600">{meta}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="absolute -top-4 left-4 hidden items-center gap-2 rounded-full bg-white px-3 py-2 text-sm shadow-pop ring-1 ring-slate-900/5 sm:flex">
+        <MessageCircle className="h-4 w-4 text-teal-600" />
+        <span className="text-slate-700">
+          <b className="font-semibold">Priya:</b> fado night on Saturday?
+        </span>
       </div>
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <>
+      <section className="mx-auto grid max-w-6xl items-center gap-16 px-4 pb-24 pt-12 sm:px-6 lg:grid-cols-2 lg:pt-20">
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700 ring-1 ring-inset ring-brand-200">
+            <Sparkles className="h-4 w-4" /> Group trip planner
+          </span>
+          <h1 className="mt-6 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
+            Plan the trip together.{" "}
+            <span className="text-brand-600">Actually go.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">
+            Made It Out puts your group's itinerary, budget and chat in one place, so the trip
+            gets planned instead of lost in a group chat.
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-start">
+            <DemoButton />
+            <Button to="/signup" variant="secondary" size="lg" className="w-full sm:w-auto">
+              Create an account
+            </Button>
+          </div>
+          <p className="mt-3 text-sm text-slate-500">
+            No sign-up needed. The demo comes with sample trips and resets after 24 hours.
+          </p>
+        </div>
+        <HeroPreview />
+      </section>
+
+      <section className="border-t border-slate-200 bg-slate-50 py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="max-w-2xl">
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900">
+              Everything the group needs, nothing it doesn't
+            </h2>
+            <p className="mt-4 text-lg text-slate-600">
+              Built for friends, families and teams who are tired of planning in five different apps.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {features.map(({ icon: Icon, title, body }) => (
+              <div key={title} className="rounded-xl bg-white p-6 shadow-card ring-1 ring-slate-200">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 font-semibold text-slate-900">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900">How it works</h2>
+          <ol className="mt-10 grid gap-8 sm:grid-cols-3">
+            {steps.map(([title, body], i) => (
+              <li key={title}>
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">
+                  {i + 1}
+                </span>
+                <h3 className="mt-4 font-semibold text-slate-900">{title}</h3>
+                <p className="mt-2 text-slate-600">{body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="px-4 pb-20 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 rounded-2xl bg-slate-900 px-8 py-12 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-2xl font-bold text-white">See it with real trips in it</h2>
+            <p className="mt-2 text-slate-300">One click, no account needed.</p>
+          </div>
+          <DemoButton />
+        </div>
+      </section>
+
+      <footer className="border-t border-slate-200">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:px-6">
+          <Logo />
+          <p>React, Flask, Socket.IO, MongoDB and Gemini.</p>
+          <a href={REPO_URL} className="inline-flex items-center gap-2 hover:text-slate-900">
+            <Github className="h-4 w-4" /> Source on GitHub
+          </a>
+        </div>
+      </footer>
+    </>
   );
 }

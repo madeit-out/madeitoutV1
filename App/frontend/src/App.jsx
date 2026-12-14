@@ -1,5 +1,4 @@
 import { Routes, Route } from "react-router-dom";
-import "./App.css";
 
 // Import Page components
 import HomePage from "./pages/HomePage";
@@ -10,8 +9,8 @@ import CreateTripPage from "./pages/CreateTripPage";
 import ItineraryPage from "./pages/ItineraryPage";
 import ProfilePage from "./pages/ProfilePage";
 import ProtectedRoute from "./components/ProtectedRoute";
-import FlightSearchPage from "./pages/FlightSearchPage";
-import AuthCallback from "./components/AuthCallback"; // NEW: Import the AuthCallback component
+import AuthCallback from "./components/AuthCallback";
+import NotFound from "./pages/NotFound";
 
 function App() {
   return (
@@ -57,14 +56,7 @@ function App() {
         }
       />
       
-      <Route 
-        path="/search-flights" 
-        element={
-          <ProtectedRoute>
-            <FlightSearchPage />
-          </ProtectedRoute>
-        } 
-      />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

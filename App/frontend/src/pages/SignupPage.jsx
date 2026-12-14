@@ -1,11 +1,10 @@
-import SignUp from "../components/Signup.jsx";
-import UnauthenticatedHeader from "../components/UnauthenticatedHeader";
+import SignUp from "../components/Signup";
+import AuthLayout from "../components/AuthLayout";
 
 export default function SignupPage() {
   return (
-    <div className="min-h-screen bg-[#012A3D] text-white">
-      <UnauthenticatedHeader />
+    <AuthLayout>
       <SignUp />
-    </div>
+    </AuthLayout>
   );
 }

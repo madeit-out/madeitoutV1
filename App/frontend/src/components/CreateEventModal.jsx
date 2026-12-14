@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { Dialog } from "@headlessui/react";
 import { EventAPI } from "../adapters/apiAdapter";
 import { format, parseISO } from 'date-fns';
@@ -12,7 +11,6 @@ export default function CreateEventModal({
   onEventSaved,
   eventToEdit,
 }) {
-  const navigate = useNavigate();
   const isEditing = !!eventToEdit;
 
   const getInitialFormState = () => ({
@@ -75,20 +73,20 @@ export default function CreateEventModal({
 
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-50">
-      <div className="fixed inset-0 bg-black/70 backdrop-blur-md" aria-hidden="true" />
-      <div className="fixed inset-0 flex items-center justify-center p-6">
-        <Dialog.Panel className="bg-white/95 backdrop-blur-md rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-8 shadow-2xl border border-white/30">
-          <div className="flex items-center justify-center mb-8">
-            <div className="w-1 h-8 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full mr-4"></div>
-            <Calendar className="w-8 h-8 text-[#416B6B] mr-4" />
-            <Dialog.Title className="text-3xl font-black text-black tracking-tight">
+      <div className="fixed inset-0 bg-slate-900/40" aria-hidden="true" />
+      <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
+        <Dialog.Panel className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-pop">
+          <div className="mb-5">
+            <div className="hidden"></div>
+            <Calendar className="hidden" />
+            <Dialog.Title className="text-lg font-semibold text-slate-900">
               {isEditing ? "Edit Event" : "Create New Event"}
             </Dialog.Title>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="group">
-              <label className="block text-sm font-bold text-black tracking-wide mb-3">Event Title</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Event Title</label>
               <input 
                 name="title" 
                 type="text" 
@@ -96,13 +94,13 @@ export default function CreateEventModal({
                 value={formData.title} 
                 onChange={handleChange} 
                 required 
-                className="w-full px-6 py-5 bg-white/90 text-black placeholder-black/40 border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm group-hover:border-[#E08544]/50" 
+                className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" 
               />
             </div>
 
             <div className="group">
-              <label className="block text-sm font-bold text-black tracking-wide mb-3">
-                <MapPin className="w-5 h-5 inline mr-2 text-[#E08544]" />
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <MapPin className="mr-1.5 inline h-4 w-4 text-slate-400" />
                 Location
               </label>
               <input 
@@ -111,18 +109,18 @@ export default function CreateEventModal({
                 placeholder="Airport, Hotel, Restaurant, etc." 
                 value={formData.location} 
                 onChange={handleChange} 
-                className="w-full px-6 py-5 bg-white/90 text-black placeholder-black/40 border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm group-hover:border-[#E08544]/50" 
+                className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" 
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="group">
-                <label className="block text-sm font-bold text-black tracking-wide mb-3">Event Type</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Event Type</label>
                 <select 
                   name="type" 
                   value={formData.type} 
                   onChange={handleChange} 
-                  className="w-full px-6 py-5 bg-white/90 text-black border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm group-hover:border-[#E08544]/50"
+                  className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm"
                 >
                   <option value="activity">Activity</option>
                   <option value="flight">Flight</option>
@@ -132,12 +130,12 @@ export default function CreateEventModal({
                 </select>
               </div>
               <div className="group">
-                <label className="block text-sm font-bold text-black tracking-wide mb-3">Status</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Status</label>
                 <select 
                   name="status" 
                   value={formData.status} 
                   onChange={handleChange} 
-                  className="w-full px-6 py-5 bg-white/90 text-black border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm group-hover:border-[#E08544]/50"
+                  className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm"
                 >
                   <option value="planned">Planned</option>
                   <option value="confirmed">Confirmed</option>
@@ -146,25 +144,9 @@ export default function CreateEventModal({
               </div>
             </div>
 
-            {formData.type === "flight" && (
-              <div className="bg-gradient-to-r from-[#416B6B]/10 to-[#E08544]/10 rounded-2xl p-6 border border-[#416B6B]/20">
-                <button 
-                  type="button" 
-                  onClick={() => navigate("/search-flights")} 
-                  className="group relative overflow-hidden w-full text-[#416B6B] font-bold py-4 px-6 rounded-2xl border-2 border-[#416B6B]/20 hover:bg-[#416B6B] hover:text-white transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#416B6B]/30"
-                >
-                  <span className="relative z-10 flex items-center justify-center">
-                    <Plus className="w-5 h-5 mr-2" />
-                    Find & Book a Flight
-                  </span>
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500" />
-                </button>
-              </div>
-            )}
-
             <div className="group">
-              <label className="block text-sm font-bold text-black tracking-wide mb-3">
-                <DollarSign className="w-5 h-5 inline mr-2 text-[#416B6B]" />
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <DollarSign className="mr-1.5 inline h-4 w-4 text-slate-400" />
                 Cost (Optional)
               </label>
               <input 
@@ -173,15 +155,15 @@ export default function CreateEventModal({
                 placeholder="50.00" 
                 value={formData.cost} 
                 onChange={handleChange} 
-                className="w-full px-6 py-5 bg-white/90 text-black placeholder-black/40 border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm group-hover:border-[#E08544]/50" 
+                className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" 
                 step="0.01" 
                 min="0" 
               />
             </div>
 
             <div className="group">
-              <label className="block text-sm font-bold text-black tracking-wide mb-3">
-                <FileText className="w-5 h-5 inline mr-2 text-[#E08544]" />
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <FileText className="mr-1.5 inline h-4 w-4 text-slate-400" />
                 Notes
               </label>
               <textarea 
@@ -189,15 +171,15 @@ export default function CreateEventModal({
                 placeholder="Confirmation numbers, special instructions, etc." 
                 value={formData.notes} 
                 onChange={handleChange} 
-                className="w-full px-6 py-5 bg-white/90 text-black placeholder-black/40 border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm group-hover:border-[#E08544]/50 resize-none" 
+                className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" 
                 rows={4}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="group">
-                <label className="block text-sm font-bold text-black tracking-wide mb-3">
-                  <Clock className="w-5 h-5 inline mr-2 text-[#416B6B]" />
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <Clock className="mr-1.5 inline h-4 w-4 text-slate-400" />
                   Start Time
                 </label>
                 <input 
@@ -206,12 +188,12 @@ export default function CreateEventModal({
                   value={formData.start_time} 
                   onChange={handleChange} 
                   required 
-                  className="w-full px-6 py-5 bg-white/90 text-black border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm group-hover:border-[#E08544]/50" 
+                  className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" 
                 />
               </div>
               <div className="group">
-                <label className="block text-sm font-bold text-black tracking-wide mb-3">
-                  <Clock className="w-5 h-5 inline mr-2 text-[#E08544]" />
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <Clock className="mr-1.5 inline h-4 w-4 text-slate-400" />
                   End Time
                 </label>
                 <input 
@@ -220,31 +202,31 @@ export default function CreateEventModal({
                   value={formData.end_time} 
                   onChange={handleChange} 
                   required 
-                  className="w-full px-6 py-5 bg-white/90 text-black border-2 border-[#416B6B]/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold backdrop-blur-sm group-hover:border-[#E08544]/50" 
+                  className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none sm:text-sm" 
                 />
               </div>
             </div>
 
             {error && (
-              <div className="bg-red-50 border-l-4 border-red-400 p-6 rounded-2xl">
-                <p className="text-red-700 text-base font-semibold">{error}</p>
+              <div className="rounded-lg bg-red-50 px-3 py-2">
+                <p className="text-sm text-red-700">{error}</p>
               </div>
             )}
 
-            <div className="flex gap-4 mt-10">
+            <div className="mt-6 flex gap-2">
               <button 
                 type="button" 
                 onClick={onClose} 
                 disabled={loading} 
-                className="group relative overflow-hidden flex-1 text-[#416B6B] font-bold px-6 py-5 rounded-2xl hover:bg-[#416B6B]/10 transition-all duration-300 border-2 border-[#416B6B]/20 hover:border-[#416B6B]/40 focus:outline-none focus:ring-2 focus:ring-[#416B6B]/30 disabled:opacity-50"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-white px-4 h-10 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
               >
                 <span className="relative z-10">Cancel</span>
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#416B6B]/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500" />
+                <div className="hidden" />
               </button>
               <button 
                 type="submit" 
                 disabled={loading} 
-                className="group relative overflow-hidden flex-1 bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold px-8 py-5 rounded-2xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30 disabled:opacity-50 disabled:transform-none tracking-wide"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 h-10 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <div className="flex justify-center items-center">
@@ -255,18 +237,18 @@ export default function CreateEventModal({
                   <span className="relative z-10 flex items-center justify-center">
                     {isEditing ? (
                       <>
-                        <Save className="w-6 h-6 mr-2" />
+                        <Save className="h-4 w-4" />
                         Save Changes
                       </>
                     ) : (
                       <>
-                        <Plus className="w-6 h-6 mr-2" />
+                        <Plus className="h-4 w-4" />
                         Create Event
                       </>
                     )}
                   </span>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+                <div className="hidden" />
               </button>
             </div>
           </form>

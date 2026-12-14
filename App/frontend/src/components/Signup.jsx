@@ -1,7 +1,11 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthAPI } from "../adapters/apiAdapter";
-import { User, Mail, Lock, Eye, EyeOff, UserPlus } from "lucide-react";
+import { User, Mail, Lock, Eye, EyeOff, Sparkles } from "lucide-react";
+import Button from "./ui/Button";
+import Field from "./ui/Field";
+import useStartDemo from "../hooks/useStartDemo";
+import { useUser } from "../context/UserContext";
 
 function SignUp() {
   const navigate = useNavigate();
@@ -14,6 +18,8 @@ function SignUp() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const { startDemo, starting, error: demoError } = useStartDemo();
+  const userContext = useUser();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -39,7 +45,7 @@ function SignUp() {
       }
     } else if (name === "password") {
       // Password validation - allow alphanumeric and special characters
-      const passwordRegex = /^[a-zA-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]*$/;
+      const passwordRegex = /^[a-zA-Z0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]*$/;
       if (passwordRegex.test(value) || value === "") {
         setFormData((prev) => ({
           ...prev,
@@ -80,6 +86,7 @@ function SignUp() {
       const res = await AuthAPI.signUp(formData);
       if (res.access_token) {
         localStorage.setItem("token", res.access_token);
+        await userContext?.refreshUser?.();
         navigate("/dashboard");
       }
     } catch (err) {
@@ -94,167 +101,82 @@ function SignUp() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F5F5DC] via-[#F5F5DC] to-[#E08544]/20 p-6 font-['Inter']">
-      <div className="w-full max-w-md bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/30 p-8 sm:p-10">
+    <div>
+      <h1 className="text-2xl font-bold tracking-tight text-slate-900">Create your account</h1>
+      <p className="mt-2 text-sm text-slate-600">
+        Already have one?{" "}
+        <Link to="/signin" className="font-semibold text-brand-600 hover:text-brand-700">
+          Sign in
+        </Link>
+      </p>
 
-        {/* Enhanced Header */}
-        <div className="text-center mb-10">
-          <div className="flex items-center justify-center mb-6">
-            <div className="w-2 h-10 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full mr-4"></div>
-            <h1 className="text-4xl font-black text-black tracking-tight leading-tight">
-              Create an Account
-            </h1>
-            <div className="w-2 h-10 bg-gradient-to-b from-[#416B6B] to-[#E08544] rounded-full ml-4"></div>
-          </div>
-          <p className="text-lg text-black/70 font-semibold max-w-xs mx-auto">
-            Join our community to start planning trips
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Username Input */}
-          <div>
-            <label className="block text-sm font-bold text-gray-700 tracking-wide mb-2">
-              Username
-            </label>
-            <div className="relative">
-              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="text"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                required
-                className="w-full px-6 py-4 pl-12 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold placeholder:text-black-400"
-                placeholder="Choose a username"
-              />
-            </div>
-          </div>
-
-          {/* Email Input */}
-          <div>
-            <label className="block text-sm font-bold text-gray-700 tracking-wide mb-2">
-              Email
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                required
-                className="w-full px-6 py-4 pl-12 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold placeholder:text-black-400"
-                placeholder="Enter your email"
-              />
-            </div>
-          </div>
-
-          {/* Password Input */}
-          <div>
-            <label className="block text-sm font-bold text-gray-700 tracking-wide mb-2">
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                value={formData.password}
-                onChange={handleChange}
-                required
-                className="w-full px-6 py-4 pl-12 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#E08544]/20 focus:border-[#E08544] transition-all duration-300 font-semibold placeholder:text-black-400"
-                placeholder="Create a password"
-              />
-              <span
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+        <Field
+          label="Username"
+          icon={User}
+          type="text"
+          name="username"
+          autoComplete="username"
+          value={formData.username}
+          onChange={handleChange}
+          required
+          placeholder="Choose a username"
+          hint="3 to 20 letters, numbers or underscores. Friends use it to invite you."
+        />
+        <Field
+          label="Email"
+          icon={Mail}
+          type="email"
+          name="email"
+          autoComplete="email"
+          value={formData.email}
+          onChange={handleChange}
+          required
+          placeholder="Enter your email"
+        />
+        <Field
+          label="Password"
+          icon={Lock}
+          type={showPassword ? "text" : "password"}
+          name="password"
+          autoComplete="new-password"
+          value={formData.password}
+          onChange={handleChange}
+          required
+          placeholder="Create a password"
+          hint="At least 8 characters."
+          trailing={
+              <button
+                type="button"
                 onClick={togglePasswordVisibility}
-                className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-400 hover:text-gray-600 transition-colors"
+                className="text-slate-400 hover:text-slate-600"
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </span>
-            </div>
-          </div>
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            }
+        />
 
-          {error && (
-            <div className="text-red-500 text-sm font-semibold text-center mt-4">
-              {error}
-            </div>
-          )}
-
-          {/*Sign Up Button */}
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="group relative overflow-hidden w-full bg-gradient-to-r from-[#416B6B] to-[#E08544] text-white font-bold py-5 rounded-2xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#E08544]/30 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isLoading ? (
-              <div className="flex items-center justify-center">
-                <div className="animate-spin rounded-full h-6 w-6 border-2 border-white/30 border-t-white mr-3"></div>
-                <span>Signing Up...</span>
-              </div>
-            ) : (
-              <span className="relative z-10 flex items-center justify-center">
-                <UserPlus className="w-6 h-6 mr-2" />
-                Sign Up
-              </span>
-            )}
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-          </button>
-        </form>
-
-        {/* Footer */}
-        <div className="mt-8 text-center">
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-black/10"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-white text-black/60 font-semibold">
-                Already have an account?
-              </span>
-            </div>
-          </div>
-
-          <Link
-            to="/signin"
-            className="mt-6 inline-flex items-center text-[#416B6B] hover:text-[#E08544] font-bold transition-all duration-200 group no-underline"
-          >
-            Sign in here
-            <svg
-              className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform duration-200"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
-          </Link>
-        </div>
-
-        <div className="mt-6 text-center">
-          <p className="text-xs text-black/50 leading-relaxed">
-            By creating an account, you agree to our{" "}
-            <a
-              href="/terms"
-              className="text-[#416B6B] hover:text-[#E08544] transition-colors no-underline"
-            >
-              Terms of Service
-            </a>{" "}
-            and{" "}
-            <a
-              href="/privacy"
-              className="text-[#416B6B] hover:text-[#E08544] transition-colors no-underline"
-            >
-              Privacy Policy
-            </a>
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {error}
           </p>
+        )}
+
+        <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+          {isLoading ? "Creating account…" : "Create account"}
+        </Button>
+      </form>
+
+        <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-slate-400">
+          <span className="h-px flex-1 bg-slate-200" /> or <span className="h-px flex-1 bg-slate-200" />
         </div>
-      </div>
+
+        <Button variant="secondary" size="lg" className="w-full" onClick={startDemo} disabled={starting}>
+          <Sparkles className="h-4 w-4 text-brand-600" />
+          {starting ? "Setting up your demo…" : "Explore the demo instead"}
+        </Button>
+        {demoError && <p className="mt-2 text-center text-sm text-red-600">{demoError}</p>}
     </div>
   );
 }

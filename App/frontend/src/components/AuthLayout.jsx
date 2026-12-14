@@ -1,0 +1,29 @@
+import { Link } from "react-router-dom";
+import Family from "../images/Family.png";
+import Logo from "./ui/Logo";
+
+// Split layout for sign in and sign up: form on the left, photo on the right.
+export default function AuthLayout({ children }) {
+  return (
+    <div className="grid min-h-screen bg-white lg:grid-cols-2">
+      <div className="flex flex-col px-6 py-8 sm:px-12">
+        <Link to="/" aria-label="Made It Out home">
+          <Logo />
+        </Link>
+        <main className="flex flex-1 items-center justify-center py-10">
+          <div className="w-full max-w-sm">{children}</div>
+        </main>
+      </div>
+      <div className="relative hidden lg:block">
+        <img src={Family} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-slate-900/10 to-transparent" />
+        <blockquote className="absolute bottom-10 left-10 right-10 text-white">
+          <p className="text-2xl font-semibold leading-snug">
+            "We planned a 9-person beach week without a single 200-message group chat."
+          </p>
+          <footer className="mt-3 text-sm text-white/80">The whole point of Made It Out</footer>
+        </blockquote>
+      </div>
+    </div>
+  );
+}
