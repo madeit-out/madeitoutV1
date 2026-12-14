@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, MapPin, Pencil, Plus, RefreshCw, Wallet, Plane } from "lucide-react";
+import { CalendarDays, MapPin, Pencil, Plus, RefreshCw, Wallet, Plane, Sparkles } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import EditTripModal from "./EditTripModal";
 import Button from "./ui/Button";
@@ -177,6 +177,9 @@ export default function Dashboard() {
             <Button variant="secondary" size="icon" onClick={refreshTrips} aria-label="Refresh trips" disabled={loading}>
               <RefreshCw className={`h-4 w-4 ${loadingTrips ? "animate-spin" : ""}`} />
             </Button>
+            <Button to="/plan-with-ai" variant="secondary">
+              <Sparkles className="h-4 w-4 text-brand-600" /> Plan with AI
+            </Button>
             <Button to="/create-trip">
               <Plus className="h-4 w-4" /> New trip
             </Button>
@@ -194,9 +197,14 @@ export default function Dashboard() {
             <p className="mt-1 max-w-sm text-slate-600">
               Create your first trip, then invite friends to plan it with you.
             </p>
-            <Button to="/create-trip" className="mt-6">
-              <Plus className="h-4 w-4" /> Plan your first trip
-            </Button>
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              <Button to="/plan-with-ai">
+                <Sparkles className="h-4 w-4" /> Plan with AI
+              </Button>
+              <Button to="/create-trip" variant="secondary">
+                <Plus className="h-4 w-4" /> Start from scratch
+              </Button>
+            </div>
           </div>
         ) : (
           <>

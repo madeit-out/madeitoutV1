@@ -133,3 +133,61 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Trip map: numbered pins and popups in the app's own style. */
+.trip-map-pin {
+  background: none;
+  border: none;
+}
+.trip-map-pin span {
+  display: flex;
+  height: 28px;
+  width: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  color: #fff;
+  font: 600 12px/1 var(--font-sans);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.35);
+}
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-pop);
+}
+.leaflet-popup-content {
+  margin: 10px 14px;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-surface);
+  color: var(--color-slate-900);
+}
+.dark .leaflet-container {
+  background: var(--color-slate-100);
+}
+.dark .leaflet-bar a,
+.dark .leaflet-container .leaflet-control-attribution {
+  background-color: var(--color-surface);
+  color: var(--color-slate-700);
+}
+.dark .leaflet-container .leaflet-control-attribution a {
+  color: var(--color-accent);
+}
+.dark .leaflet-container a.leaflet-popup-close-button {
+  color: var(--color-slate-500);
+}
+.trip-map-popup-title {
+  margin: 0 !important;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--color-slate-900);
+}
+.trip-map-popup-meta {
+  margin: 2px 0 0 !important;
+  font-size: 0.75rem;
+  color: var(--color-slate-600);
+}

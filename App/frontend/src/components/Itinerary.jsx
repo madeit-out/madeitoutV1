@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { format, parseISO, differenceInCalendarDays } from "date-fns";
 import { Link, useParams } from "react-router-dom";
@@ -14,6 +14,9 @@ import Button from "./ui/Button";
 import { AvatarStack } from "./ui/Avatar";
 import { coverGradient } from "./ui/destination";
 import usePageTitle from "../hooks/usePageTitle";
+
+// Leaflet is only needed on this page, so it loads in its own chunk.
+const TripMap = lazy(() => import("./map/TripMap"));
 
 const TYPES = {
   flight: { icon: Plane, label: "Flight", tone: "bg-sky-50 text-sky-700 ring-sky-200" },
@@ -193,6 +196,9 @@ export default function Itinerary() {
       }));
   }, [events]);
 
+  // Refresh the map when a stop is added, moved or rescheduled.
+  const mapKey = events.map((e) => `${e._id}|${e.location}|${e.start_time}`).join(",");
+
   const spent = events.reduce((sum, e) => sum + (Number(e.cost) || 0), 0);
   const budget = Number(trip?.budget) || 0;
   const tripDays =
@@ -270,6 +276,12 @@ export default function Itinerary() {
             </dd>
           </div>
         </dl>
+
+        {!loading && events.some((e) => e.location) && (
+          <Suspense fallback={<div className="mt-6 h-80 animate-pulse rounded-xl bg-white ring-1 ring-slate-200 sm:h-[29rem]" />}>
+            <TripMap tripId={tripId} arrival={trip?.arrival} refreshKey={mapKey} />
+          </Suspense>
+        )}
 
         {days.length > 1 && (
           <nav aria-label="Jump to day" className="sticky top-16 z-10 -mx-4 mt-6 overflow-x-auto bg-canvas/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0">

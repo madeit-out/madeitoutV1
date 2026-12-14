@@ -94,6 +94,41 @@ _TRIPS = [
 ]
 
 
+# Known coordinates for the demo's places, so the map renders instantly for
+# every visitor without calling the geocoder. (lat, lng)
+_PLACES = {
+    "Lisbon, Portugal": (38.7223, -9.1393),
+    "Humberto Delgado Airport": (38.7742, -9.1342),
+    "Alfama": (38.7114, -9.1300),
+    "Chiado": (38.7106, -9.1426),
+    "Martim Moniz": (38.7168, -9.1360),
+    "Bairro Alto": (38.7127, -9.1449),
+    "Belém": (38.6916, -9.2160),
+    "Rossio Station": (38.7144, -9.1409),
+    "Mouraria": (38.7155, -9.1355),
+    "Tokyo, Japan": (35.6762, 139.6503),
+    "Haneda Airport": (35.5494, 139.7798),
+    "Shinjuku": (35.6938, 139.7034),
+    "Tsukiji": (35.6655, 139.7707),
+    "Shinjuku Gyoen": (35.6852, 139.7101),
+    "Shibuya": (35.6580, 139.7016),
+    "Toyosu": (35.6491, 139.7898),
+    "Shinjuku Station": (35.6896, 139.7006),
+    "Golden Gai": (35.6940, 139.7046),
+    "Mexico City, Mexico": (19.4326, -99.1332),
+    "Benito Juárez Airport": (19.4361, -99.0719),
+    "San Rafael": (19.4387, -99.1600),
+    "Teotihuacán": (19.6925, -98.8438),
+    "Coyoacán": (19.3551, -99.1625),
+    "Roma Norte": (19.4194, -99.1617),
+}
+
+
+def _coords(place):
+    lat, lng = _PLACES[place]
+    return {"lat": lat, "lng": lng}
+
+
 def cleanup_expired_demos(db, now=None):
     """Delete demo users whose time is up, along with their trips and events."""
     now = now or datetime.utcnow()
@@ -167,6 +202,7 @@ def create_demo_account(db, password_hash, now=None):
                 "is_public": False,
                 "cover_image_url": "",
                 "budget": spec["budget"],
+                **_coords(spec["destination"]),
                 "created_at": now,
             }
         )
@@ -191,6 +227,7 @@ def create_demo_account(db, password_hash, now=None):
                     "participants": [],
                     "cost": cost,
                     "status": "confirmed" if spec["start"] < 0 else "planned",
+                    **_coords(location),
                     "created_at": now,
                 }
             )
