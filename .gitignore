@@ -10,3 +10,8 @@ __pycache__/
 dist/
 node_modules/
 flask_session/
+
+# Playwright
+App/frontend/e2e/.auth/
+App/frontend/test-results/
+App/frontend/playwright-report/

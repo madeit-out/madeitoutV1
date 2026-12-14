@@ -1,14 +1,14 @@
-from flask import Blueprint, request, jsonify, current_app, redirect
-from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
-from .. import limiter
-from ..models.user import User
-from bson import ObjectId
 import os
 import secrets
 import time
+
 import requests  # <-- FIX: Add this import
+from bson import ObjectId
+from flask import Blueprint, current_app, jsonify, redirect, request
+from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_required
+
+from .. import limiter
 from ..models.user import User
-from ..routes.trips import Trip
 
 auth_bp = Blueprint("auth", __name__)
 

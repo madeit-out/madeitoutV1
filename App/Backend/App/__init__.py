@@ -1,17 +1,16 @@
-from flask import Flask, request, jsonify, current_app, send_from_directory
-from flask_cors import CORS
-from dotenv import load_dotenv
 import os
-from pymongo import MongoClient
-from flask_bcrypt import Bcrypt
 
+from amadeus import Client
+from dotenv import load_dotenv
+from flask import Flask, jsonify, request, send_from_directory
+from flask_bcrypt import Bcrypt
+from flask_cors import CORS
 from flask_jwt_extended import JWTManager
-from flask_socketio import SocketIO  # Import SocketIO
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
-from amadeus import Client
+from flask_socketio import SocketIO  # Import SocketIO
 from oauthlib.oauth2 import WebApplicationClient
-import requests
+from pymongo import MongoClient
 
 # Initialize SocketIO globally, but without the app instance yet.
 # This instance will be initialized with the app inside create_app().
@@ -80,18 +79,15 @@ def create_app():
         origins=allowed_origins,
     )
 
-    jwt = JWTManager(app)
+    JWTManager(app)
 
     limiter.init_app(app)
 
     # Initialize SocketIO with the Flask app here with proper configuration
     socketio.init_app(
         app,
-        cors_allowed_origins=[
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            os.getenv("RENDER_EXTERNAL_URL"),
-        ],
+        # Same allowlist as HTTP CORS, so FRONTEND_URL works for sockets too.
+        cors_allowed_origins=allowed_origins,
         async_mode="threading",  # Specify async mode
         logger=True,  # Enable logging for debugging
         engineio_logger=True,  # Enable engine.io logging
@@ -118,15 +114,14 @@ def create_app():
     app.db = mongo_client["made_it_out"]
 
     # Register Blueprints
-    from .routes.auth import auth_bp
-    from .routes.trips import trips_bp
-    from .routes.events import events_bp
-    from .routes.booking import booking_bp
-    from .routes.ai import ai_bp
-
     # CRUCIAL: Import the sockets module to register namespace handlers
     # This must come AFTER socketio.init_app() so the socketio instance is ready
-    from .routes import sockets
+    from .routes import sockets  # noqa: F401  (registers the /chat handlers)
+    from .routes.ai import ai_bp
+    from .routes.auth import auth_bp
+    from .routes.booking import booking_bp
+    from .routes.events import events_bp
+    from .routes.trips import trips_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(trips_bp, url_prefix="/api/trips")
@@ -145,6 +140,24 @@ def create_app():
     @socketio.on("disconnect")
     def handle_disconnect():
         app.logger.debug(f"🔌 Client disconnected from main namespace: {request.sid}")
+
+    @app.route("/api/health")
+    def health():
+        """Liveness check for Render and the deploy workflow.
+
+        Reports the deployed commit so CD can confirm the new build is live,
+        and pings MongoDB so a broken database shows up as 503.
+        """
+        commit = os.getenv("RENDER_GIT_COMMIT", "local")
+        try:
+            app.db.client.admin.command("ping")
+            database = "ok"
+        except Exception as exc:  # any driver error means the DB is unusable
+            app.logger.warning("Health check could not reach MongoDB: %s", exc)
+            database = "unreachable"
+        status = 200 if database == "ok" else 503
+        return jsonify({"status": "ok" if status == 200 else "degraded",
+                        "database": database, "commit": commit}), status
 
     # Serve Vite frontend
     @app.route("/", defaults={"path": ""})

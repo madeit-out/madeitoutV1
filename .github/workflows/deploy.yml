@@ -1,0 +1,69 @@
+name: Deploy
+
+# Deploys to Render only after CI has passed on main, then checks that the
+# new build is actually live. Needs one repository secret:
+#   RENDER_DEPLOY_HOOK_URL  (Render dashboard > service > Settings > Deploy Hook)
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two deploys at once; a queued one waits for the current one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to Render
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: https://madeitoutv1.onrender.com
+    env:
+      APP_URL: https://madeitoutv1.onrender.com
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - name: Trigger Render deploy of the tested commit
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::error::Add the RENDER_DEPLOY_HOOK_URL repository secret to enable deploys."
+            exit 1
+          fi
+          # ref= pins the deploy to the exact commit CI just tested.
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            "${RENDER_DEPLOY_HOOK_URL}&ref=${DEPLOY_SHA}")
+          echo "Render responded with HTTP $status"
+          [ "$status" -ge 200 ] && [ "$status" -lt 300 ]
+
+      - name: Wait for the new build to go live
+        run: .github/scripts/wait_for_deploy.sh "$APP_URL" "$DEPLOY_SHA"
+
+      - name: Smoke test production
+        run: .github/scripts/smoke_test.sh "$APP_URL"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Deploy ${{ job.status == 'success' && 'succeeded ✅' || 'failed ❌' }}"
+            echo ""
+            echo "- Commit: \`${DEPLOY_SHA:0:7}\`"
+            echo "- URL: $APP_URL"
+          } >> "$GITHUB_STEP_SUMMARY"

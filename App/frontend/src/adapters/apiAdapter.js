@@ -27,7 +27,10 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     // Handle common errors
-    if (error.response?.status === 401) {
+    // A 401 from the sign-in form just means wrong credentials: let the form
+    // show the error instead of reloading the page and wiping it.
+    const isAuthAttempt = /\/auth\/(login|register|exchange)$/.test(error.config?.url || "");
+    if (error.response?.status === 401 && !isAuthAttempt) {
       // Token expired or invalid
       localStorage.removeItem("token");
       window.location.href = "/signin"; // Redirect to login

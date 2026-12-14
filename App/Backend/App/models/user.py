@@ -1,5 +1,7 @@
 from datetime import datetime
+
 from bson import ObjectId
+
 
 class User:
     def __init__(
