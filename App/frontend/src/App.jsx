@@ -8,6 +8,7 @@ import DashboardPage from "./pages/DashboardPage";
 import CreateTripPage from "./pages/CreateTripPage";
 import PlanWithAiPage from "./pages/PlanWithAiPage";
 import ItineraryPage from "./pages/ItineraryPage";
+import TravelPage from "./pages/TravelPage";
 import ProfilePage from "./pages/ProfilePage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AuthCallback from "./components/AuthCallback";
@@ -52,6 +53,14 @@ function App() {
         element={
           <ProtectedRoute>
             <PlanWithAiPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/travel"
+        element={
+          <ProtectedRoute>
+            <TravelPage />
           </ProtectedRoute>
         }
       />

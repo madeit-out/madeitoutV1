@@ -40,7 +40,12 @@ services:
       # because VITE_* values are baked into the public JS bundle.
       - key: GEMINI_API_KEY
         sync: false
-      # Amadeus Self-Service APIs shut down in July 2026, so no AMADEUS_* keys.
+      # Flight and hotel search (server-side only). Amadeus Self-Service shut
+      # down in July 2026. Without these, search shows labelled sample results.
+      - key: DUFFEL_ACCESS_TOKEN
+        sync: false
+      - key: LITEAPI_API_KEY
+        sync: false
       # Sentry error tracking (optional; off when unset). See docs/monitoring.md.
       - key: SENTRY_DSN
         sync: false

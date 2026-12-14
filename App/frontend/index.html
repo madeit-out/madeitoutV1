@@ -6,16 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#e8692a" />
     <meta name="color-scheme" content="light dark" />
-    <script>
-      // Apply the saved or system theme before first paint to avoid a flash.
-      (function () {
-        try {
-          var t = localStorage.getItem("theme");
-          var dark = t === "dark" || (t !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-          if (dark) document.documentElement.classList.add("dark");
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <meta name="description" content="Made It Out is a group trip planner: shared itineraries, AI trip ideas and group chat in one place." />
     <meta property="og:title" content="Made It Out: group trips, planned together" />
     <meta property="og:description" content="Shared itineraries, AI trip ideas and group chat in one place." />
