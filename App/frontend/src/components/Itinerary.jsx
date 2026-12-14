@@ -1,12 +1,17 @@
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
-import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Dialog, DialogPanel, DialogTitle, Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import { format, parseISO, differenceInCalendarDays } from "date-fns";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft, Calendar, Plus, UserPlus, MapPin, Clock, Trash2, Pencil, Plane, Hotel, Car,
-  UtensilsCrossed, PartyPopper, MessageSquare, X, Wallet, ListChecks,
+  UtensilsCrossed, PartyPopper, MessageSquare, X, Wallet, ListChecks, Lightbulb, Receipt, CalendarDays,
 } from "lucide-react";
-import { EventAPI, TripAPI } from "../adapters/apiAdapter";
+import { EventAPI, GroupAPI, TripAPI } from "../adapters/apiAdapter";
+import { watchTrip } from "../adapters/socketAdapters";
+import { useUser } from "../context/UserContext";
+import ProposalsPanel from "./group/ProposalsPanel";
+import ExpensesPanel from "./group/ExpensesPanel";
+import { formatCents } from "./group/format";
 import CreateEventModal from "./CreateEventModal";
 import InviteUserModal from "./InviteUserModal";
 import TripChatModal from "./TripChatModal";
@@ -29,6 +34,9 @@ const typeFor = (t) => TYPES[t?.toLowerCase()] || { icon: Calendar, label: "Even
 
 const money = (n) => `$${Number(n || 0).toLocaleString()}`;
 const timeOf = (iso) => (iso ? format(parseISO(iso), "h:mm a") : "");
+
+// Tabs on the trip page; the URL keeps the open one (?tab=ideas) for sharing.
+const TABS = ["itinerary", "ideas", "expenses"];
 
 function EventRow({ event, onOpen }) {
   const { icon: Icon, tone } = typeFor(event.type);
@@ -144,7 +152,19 @@ export default function Itinerary() {
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState({ type: null, data: null });
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [proposals, setProposals] = useState(null);
+  const [expenses, setExpenses] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useUser() || {};
+  const tabIndex = Math.max(0, TABS.indexOf(searchParams.get("tab")));
+  const selectTab = (i) =>
+    setSearchParams(i === 0 ? {} : { tab: TABS[i] }, { replace: true });
   usePageTitle(trip?.title || "Trip itinerary");
+
+  const fetchProposals = () =>
+    GroupAPI.getProposals(tripId).then(setProposals).catch((err) => console.error("Failed to load ideas:", err));
+  const fetchExpenses = () =>
+    GroupAPI.getExpenses(tripId).then(setExpenses).catch((err) => console.error("Failed to load expenses:", err));
 
   const fetchEvents = async () => {
     if (!tripId) return;
@@ -164,8 +184,17 @@ export default function Itinerary() {
       TripAPI.getTrip(tripId).then((t) => !cancelled && setTrip(t)).catch(() => {}),
       fetchEvents(),
     ]).finally(() => !cancelled && setLoading(false));
+    fetchProposals();
+    fetchExpenses();
+    // Other members' changes arrive live, so everyone sees the same plan.
+    const stop = watchTrip(tripId, (kind) => {
+      if (kind === "events") fetchEvents();
+      if (kind === "proposals") fetchProposals();
+      if (kind === "expenses") fetchExpenses();
+    });
     return () => {
       cancelled = true;
+      stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripId]);
@@ -179,6 +208,7 @@ export default function Itinerary() {
     await EventAPI.deleteEvent(eventId);
     setModal({ type: null });
     fetchEvents();
+    fetchProposals(); // an idea that became this event goes back to the vote
   };
 
   const days = useMemo(() => {
@@ -209,6 +239,22 @@ export default function Itinerary() {
     trip?.arrival ? differenceInCalendarDays(parseISO(date), parseISO(trip.arrival)) + 1 : null;
 
   const members = (trip?.members_info || []).map((m) => m.username);
+  const openIdeas = (proposals?.proposals || []).filter((p) => p.status === "open").length;
+  const myBalance = expenses?.my_balance_cents || 0;
+  const expenseHint = myBalance > 0
+    ? `you're owed ${formatCents(myBalance)}`
+    : myBalance < 0 ? `you owe ${formatCents(myBalance)}` : null;
+
+  const sharedActions = (
+    <>
+      <Button variant="secondary" onClick={() => setIsChatOpen(true)}>
+        <MessageSquare className="h-4 w-4" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Chat</span>
+      </Button>
+      <Button variant="secondary" onClick={() => setModal({ type: "invite" })}>
+        <UserPlus className="h-4 w-4" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Invite</span>
+      </Button>
+    </>
+  );
 
   return (
     <main id="main" tabIndex={-1} className="focus:outline-none pb-16">
@@ -239,16 +285,35 @@ export default function Itinerary() {
       </section>
 
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <div className="-mt-px flex flex-wrap gap-2 border-b border-slate-200 py-4">
+        <TabGroup selectedIndex={tabIndex} onChange={selectTab}>
+        <TabList aria-label="Trip sections" className="-mx-4 flex gap-1 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
+          {[
+            { label: "Itinerary", icon: CalendarDays, count: events.length || null },
+            { label: "Ideas", icon: Lightbulb, count: openIdeas || null, hint: openIdeas ? `${openIdeas} open` : null },
+            { label: "Expenses", icon: Receipt, count: null, hint: expenseHint },
+          ].map(({ label, icon: Icon, count, hint }) => (
+            <Tab
+              key={label}
+              className="group relative -mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 py-3 text-sm font-semibold text-slate-600 outline-none hover:text-slate-900 data-[selected]:border-brand-600 data-[selected]:text-slate-900 data-[focus]:ring-2 data-[focus]:ring-inset data-[focus]:ring-brand-500"
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {label}
+              {count ? (
+                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-xs font-medium tabular-nums text-slate-600 group-data-[selected]:bg-brand-50 group-data-[selected]:text-brand-700">
+                  {count}
+                </span>
+              ) : null}
+              {hint && <span className="sr-only">, {hint}</span>}
+            </Tab>
+          ))}
+        </TabList>
+        <TabPanels>
+        <TabPanel>
+        <div className="flex flex-wrap gap-2 py-4">
           <Button onClick={() => setModal({ type: "create" })}>
             <Plus className="h-4 w-4" /> Add event
           </Button>
-          <Button variant="secondary" onClick={() => setIsChatOpen(true)}>
-            <MessageSquare className="h-4 w-4" /> Chat
-          </Button>
-          <Button variant="secondary" onClick={() => setModal({ type: "invite" })}>
-            <UserPlus className="h-4 w-4" /> Invite
-          </Button>
+          {sharedActions}
         </div>
 
         <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -326,6 +391,24 @@ export default function Itinerary() {
             ))}
           </div>
         )}
+        </TabPanel>
+        <TabPanel>
+          <ProposalsPanel
+            tripId={tripId}
+            trip={trip}
+            me={user?._id}
+            data={proposals}
+            onData={setProposals}
+            onEventsChanged={fetchEvents}
+            onShowItinerary={() => selectTab(0)}
+            actions={sharedActions}
+          />
+        </TabPanel>
+        <TabPanel>
+          <ExpensesPanel tripId={tripId} trip={trip} data={expenses} onData={setExpenses} actions={sharedActions} />
+        </TabPanel>
+        </TabPanels>
+        </TabGroup>
       </div>
 
       {modal.type === "view" && (

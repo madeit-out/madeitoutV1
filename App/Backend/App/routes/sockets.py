@@ -7,6 +7,25 @@ from .. import socketio
 from ..models.trip_chat import MAX_MESSAGE_LENGTH, TripChatMessage
 
 HISTORY_LIMIT = 100
+NAMESPACE = "/chat"
+
+
+def updates_room(trip_id):
+    """Room for a trip's live update pings (separate from its chat room)."""
+    return f"trip-updates:{trip_id}"
+
+
+def notify_trip(trip_id, kind):
+    """Tell open pages of a trip that its proposals, expenses or events changed.
+
+    Clients refetch on this ping, so the payload stays tiny and never leaks data.
+    """
+    socketio.emit(
+        "trip updated",
+        {"tripId": str(trip_id), "kind": kind},
+        namespace=NAMESPACE,
+        to=updates_room(trip_id),
+    )
 
 
 class TripChatNamespace(Namespace):
@@ -65,6 +84,13 @@ class TripChatNamespace(Namespace):
         history = [TripChatMessage.from_dict(d).to_json() for d in docs][::-1]
         self.emit("historical messages", history, room=request.sid)
 
+    def on_watchTrip(self, trip_id):
+        """Subscribe to live updates for a trip's itinerary, ideas and expenses."""
+        trip, _ = self._member_trip(trip_id)
+        if not trip:
+            return self._error("You're not a member of this trip.")
+        join_room(updates_room(trip["_id"]))
+
     def on_chat_message(self, data):
         data = data if isinstance(data, dict) else {}
         trip_id = data.get("tripId")
@@ -89,4 +115,4 @@ class TripChatNamespace(Namespace):
         self.emit("chat message", message.to_json(), room=trip_id)
 
 
-socketio.on_namespace(TripChatNamespace("/chat"))
+socketio.on_namespace(TripChatNamespace(NAMESPACE))
