@@ -61,9 +61,9 @@ export default function TripChatModal({ isOpen, onClose, tripId }) {
 
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-50">
-      <div className="fixed inset-0 bg-slate-900/40" aria-hidden="true" />
+      <div className="fixed inset-0 bg-ink/40" aria-hidden="true" />
       <div className="fixed inset-y-0 right-0 flex w-full max-w-md">
-        <DialogPanel className="flex h-full w-full flex-col bg-white shadow-pop">
+        <DialogPanel className="flex h-full w-full flex-col bg-surface shadow-pop">
           <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
             <div>
               <DialogTitle className="font-semibold text-slate-900">Trip chat</DialogTitle>
@@ -71,7 +71,7 @@ export default function TripChatModal({ isOpen, onClose, tripId }) {
                 <span className={`h-2 w-2 rounded-full ${dot}`} /> {label}
               </p>
             </div>
-            <button onClick={onClose} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Close chat">
+            <button onClick={onClose} className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label="Close chat">
               <X className="h-5 w-5" />
             </button>
           </header>
@@ -93,12 +93,12 @@ export default function TripChatModal({ isOpen, onClose, tripId }) {
                       {!mine && <p className="mb-1 text-xs font-medium text-slate-500">{name}</p>}
                       <p
                         className={`inline-block whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-left text-sm ${
-                          mine ? "rounded-br-sm bg-slate-900 text-white" : "rounded-bl-sm bg-slate-100 text-slate-800"
+                          mine ? "rounded-br-sm bg-brand-600 text-white" : "rounded-bl-sm bg-slate-100 text-slate-800"
                         }`}
                       >
                         {m.text}
                       </p>
-                      <p className="mt-1 text-[11px] text-slate-400">{timeLabel(m.timestamp)}</p>
+                      <p className="mt-1 text-[11px] text-slate-500">{timeLabel(m.timestamp)}</p>
                     </div>
                   </div>
                 );

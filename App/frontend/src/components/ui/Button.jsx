@@ -5,11 +5,11 @@ const base =
   "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap";
 
 const variants = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700 shadow-sm",
-  secondary: "bg-white text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 shadow-sm",
+  primary: "bg-brand-600 text-white hover:bg-brand-700 dark:hover:bg-brand-500 shadow-sm",
+  secondary: "bg-surface text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 shadow-sm",
   ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-  dark: "bg-slate-900 text-white hover:bg-slate-800 shadow-sm",
-  danger: "bg-white text-red-600 ring-1 ring-inset ring-red-200 hover:bg-red-50",
+  dark: "bg-ink text-white hover:bg-ink-soft shadow-sm",
+  danger: "bg-surface text-red-600 ring-1 ring-inset ring-red-200 hover:bg-red-50",
 };
 
 const sizes = {
