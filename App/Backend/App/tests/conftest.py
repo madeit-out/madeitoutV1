@@ -33,9 +33,12 @@ def app():
 
 
 @pytest.fixture(autouse=True)
-def _reset_rate_limits():
-    """Give every test a fresh rate-limit budget so test order never matters."""
-    limiter.reset()
+def _reset_rate_limits(request):
+    """Give every test that uses the app a fresh rate-limit budget, so test
+    order never matters. Pure unit tests never create the app, so skip them."""
+    if "app" in request.fixturenames:
+        request.getfixturevalue("app")
+        limiter.reset()
     yield
 
 

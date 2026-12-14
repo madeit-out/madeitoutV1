@@ -6,6 +6,7 @@ import SigninPage from "./pages/SigninPage";
 import SignupPage from "./pages/SignupPage";
 import DashboardPage from "./pages/DashboardPage";
 import CreateTripPage from "./pages/CreateTripPage";
+import PlanWithAiPage from "./pages/PlanWithAiPage";
 import ItineraryPage from "./pages/ItineraryPage";
 import ProfilePage from "./pages/ProfilePage";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -36,6 +37,14 @@ function App() {
         element={
           <ProtectedRoute>
             <CreateTripPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/plan-with-ai"
+        element={
+          <ProtectedRoute>
+            <PlanWithAiPage />
           </ProtectedRoute>
         }
       />
